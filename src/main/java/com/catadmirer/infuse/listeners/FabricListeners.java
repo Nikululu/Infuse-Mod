@@ -50,7 +50,8 @@ public final class FabricListeners {
             }
 
             // Sneak + right click activates the equipped effect without any client mod
-            if (player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND) {
+            if (player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND
+                && !"command".equals(plugin.data().getControlMode(serverPlayer.getUUID()))) {
                 activateSlot(serverPlayer, "1");
                 return InteractionResult.SUCCESS;
             }
@@ -65,6 +66,12 @@ public final class FabricListeners {
             ItemStack stack = player.getItemInHand(hand);
 
             if (stack.isEmpty()) return InteractionResult.PASS;
+
+            // Drinking an Infuse potion equips the effect instead of applying a vanilla potion
+            if (InfuseEffect.getEffect(stack) != null) {
+                equipFromPotion(serverPlayer, stack);
+                return InteractionResult.SUCCESS;
+            }
 
             GameEvents.rightClick(plugin, serverPlayer, stack);
 
@@ -87,6 +94,11 @@ public final class FabricListeners {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(player instanceof ServerPlayer serverPlayer)) return;
             GameEvents.blockBreak(Infuse.getInstance(), serverPlayer, pos);
+        });
+
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (!(entity instanceof ServerPlayer player)) return;
+            handleDeathDrops(Infuse.getInstance(), player, source);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -112,9 +124,99 @@ public final class FabricListeners {
         });
     }
 
-    /** Runs the active ability of the given slot and reports the usual feedback messages. */
-    public static void activateSlot(ServerPlayer player, String slot) {
+    /**
+     * Equips the effect of a potion the player just used. Mirrors the original plugin: try slot 1,
+     * otherwise drain slot 2 and use that one.
+     */
+    public static void equipFromPotion(ServerPlayer player, ItemStack stack) {
         Infuse plugin = Infuse.getInstance();
+
+        InfuseEffect effect = InfuseEffect.getEffect(stack);
+        if (effect == null) return;
+
+        var result = plugin.effects().equipEffect(player, effect, "1", false);
+
+        if (result.type() == com.catadmirer.infuse.managers.EffectManager.EquipResultType.FAIL) {
+            // Slot 1 is taken: free slot 2 (the effect in it goes back to the inventory) and use it
+            if (plugin.data().getEffect(player.getUUID(), "2") != null) {
+                var drained = plugin.effects().drainEffect(player, "2");
+                if (drained.type() != com.catadmirer.infuse.managers.EffectManager.EquipResultType.SUCCESS) {
+                    return;
+                }
+            }
+
+            result = plugin.effects().equipEffect(player, effect, "2", false);
+        }
+
+        if (result.type() != com.catadmirer.infuse.managers.EffectManager.EquipResultType.SUCCESS) {
+            return;
+        }
+
+        Message message = new Message(Message.MessageType.EFFECT_EQUIPPED);
+        message.applyPlaceholder("effect_name", effect.getName());
+        player.sendSystemMessage(message.toComponent());
+
+        stack.shrink(1);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
+    /** Drops equipped effects (and optionally a head) when a player dies. */
+    private static void handleDeathDrops(Infuse plugin, ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
+        try {
+            boolean pvp = source.getEntity() instanceof ServerPlayer killer && killer != player;
+
+            if (!pvp && !plugin.config().dropOnNaturalDeath()) {
+                return;
+            }
+
+            if (plugin.config().playerHeadDrops()) {
+                ItemStack head = new ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+                head.set(net.minecraft.core.component.DataComponents.PROFILE,
+                    net.minecraft.world.item.component.ResolvableProfile.createResolved(player.getGameProfile()));
+                player.drop(head, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+
+            String mode = plugin.config().effectDrops().toLowerCase();
+
+            switch (mode) {
+                case "random" -> {
+                    String slot = Math.random() > 0.5 ? "1" : "2";
+                    if (dropSlot(player, slot) == null) {
+                        dropSlot(player, slot.equals("1") ? "2" : "1");
+                    }
+                }
+                case "prefer_1" -> {
+                    if (dropSlot(player, "1") == null) dropSlot(player, "2");
+                }
+                case "prefer_2" -> {
+                    if (dropSlot(player, "2") == null) dropSlot(player, "1");
+                }
+                case "only_1" -> dropSlot(player, "1");
+                case "only_2" -> dropSlot(player, "2");
+                case "both" -> {
+                    dropSlot(player, "1");
+                    dropSlot(player, "2");
+                }
+                default -> {
+                    // "none" and unknown values drop nothing
+                }
+            }
+        } catch (Throwable t) {
+            Infuse.LOGGER.error("Effect drop on death failed for {}", player.getName().getString(), t);
+        }
+    }
+
+    private static Object dropSlot(ServerPlayer player, String slot) {
+        var result = Infuse.getInstance().effects().dropEffect(player, slot);
+
+        return result.type() == com.catadmirer.infuse.managers.EffectManager.EquipResultType.SUCCESS
+            ? result.effect()
+            : null;
+    }
+
+    /** Runs the active ability of the given slot and reports the usual feedback messages. */
+    public static void activateSlot(ServerPlayer player, String slot) {        Infuse plugin = Infuse.getInstance();
         InfuseEffect effect = plugin.data().getEffect(player.getUUID(), slot);
 
         if (effect == null) {

@@ -4,7 +4,8 @@
   "package": "com.catadmirer.infuse.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LivingEntityDamageMixin"
+    "LivingEntityDamageMixin",
+    "SwapHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
