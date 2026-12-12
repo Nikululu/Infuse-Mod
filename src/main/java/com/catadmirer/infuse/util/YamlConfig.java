@@ -94,12 +94,26 @@ public class YamlConfig {
 
     @SuppressWarnings("unchecked")
     public void set(String path, Object value) {
+        String[] parts = path.split("\\.");
+
         if (value == null) {
+            // Flat key first
             root.remove(path);
+
+            // Then the nested location (player data is stored as uuid -> {slot: key})
+            Map<String, Object> current = root;
+            for (int i = 0; i < parts.length - 1; i++) {
+                Object next = current.get(parts[i]);
+                if (!(next instanceof Map<?, ?>)) return;
+                current = (Map<String, Object>) next;
+            }
+
+            current.remove(parts[parts.length - 1]);
+
+            // Drop sections that became empty so no stale player entries remain
+            pruneEmpty(root);
             return;
         }
-
-        String[] parts = path.split("\\.");
 
         if (parts.length == 1) {
             root.put(path, value);
@@ -119,6 +133,24 @@ public class YamlConfig {
         }
 
         current.put(parts[parts.length - 1], value);
+    }
+
+    /** Removes nested sections that no longer hold any value. */
+    @SuppressWarnings("unchecked")
+    private static void pruneEmpty(Map<String, Object> map) {
+        java.util.Iterator<Map.Entry<String, Object>> iterator = map.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            Map.Entry<String, Object> entry = iterator.next();
+
+            if (entry.getValue() instanceof Map<?, ?> nested) {
+                pruneEmpty((Map<String, Object>) nested);
+
+                if (nested.isEmpty()) {
+                    iterator.remove();
+                }
+            }
+        }
     }
 
     public String getString(String path, String fallback) {

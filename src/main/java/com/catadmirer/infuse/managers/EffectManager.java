@@ -60,6 +60,7 @@ public class EffectManager {
         }
 
         plugin.data().setEffect(player.getUUID(), slot, effect);
+        com.catadmirer.infuse.listeners.PassiveLoop.refreshActionBar(player);
         return new EquipResult(EquipResultType.SUCCESS, effect);
     }
 
@@ -74,6 +75,7 @@ public class EffectManager {
 
         effect.unequip(player, slot);
         plugin.data().removeEffect(player.getUUID(), slot);
+        com.catadmirer.infuse.listeners.PassiveLoop.refreshActionBar(player);
     }
 
     public EquipResult drainEffect(ServerPlayer player, String slot) {
@@ -119,6 +121,7 @@ public class EffectManager {
 
         effect.unequip(player, slot);
         plugin.data().removeEffect(player.getUUID(), slot);
+        com.catadmirer.infuse.listeners.PassiveLoop.refreshActionBar(player);
 
         return new EquipResult(EquipResultType.SUCCESS, effect);
     }

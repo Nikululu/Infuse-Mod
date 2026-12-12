@@ -4,6 +4,7 @@ import com.catadmirer.infuse.Infuse;
 import com.catadmirer.infuse.effects.InfuseEffect;
 import com.catadmirer.infuse.managers.RecipeManager;
 import com.catadmirer.infuse.text.Message;
+import com.catadmirer.infuse.text.MiniMessage;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,26 +15,41 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
- * Brewing stand crafting GUI. Reuses the vanilla 9x6 container menu so no client mod is needed:
- * the 3x3 grid maps to slots 0-2 / 9-11 / 18-20 and the result lives in slot 13.
+ * Brewing stand crafting GUI. Reuses the vanilla 9x6 container menu so no client mod is needed.
+ *
+ * <pre>
+ *   . . . . . . . . .        row 0  frame
+ *   . G G G . . . . .        row 1  3x3 grid
+ *   . G G G . > [ ] . .      row 2  grid, arrow, result
+ *   . G G G . . . . .        row 3
+ *   . . . . . . . . .        rows 4-5 frame
+ * </pre>
  */
 public class InfuseCraftingMenu extends AbstractContainerMenu {
-    public static final Component TITLE = Component.literal("Effect Crafting");
+    public static final Component TITLE = Component.literal("Infuse  \u00b7  Effect Crafting");
 
-    /** Slot indices inside the GUI, row-major 3x3. */
-    public static final int[] GRID_SLOTS = {0, 1, 2, 9, 10, 11, 18, 19, 20};
-    public static final int RESULT_SLOT = 13;
+    /** Grid slots, row-major 3x3. */
+    public static final int[] GRID_SLOTS = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+    public static final int RESULT_SLOT = 24;
+    /** Slots that surround the result and show whether the recipe matches. */
+    private static final int[] RESULT_FRAME = {15, 16, 17, 25, 26, 33, 34, 35};
+    private static final int ARROW_SLOT = 23;
+    private static final int INFO_SLOT = 32;
+    private static final int GRID_SIZE = 54;
 
-    private final SimpleContainer container = new SimpleContainer(54) {
+    private final SimpleContainer container = new SimpleContainer(GRID_SIZE) {
         @Override
         public void setChanged() {
             super.setChanged();
 
-            // Guards against the recursion refreshResult -> setItem -> setChanged -> refreshResult
             if (!InfuseCraftingMenu.this.refreshing) {
                 InfuseCraftingMenu.this.refreshResult();
             }
@@ -49,44 +65,46 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         super(MenuType.GENERIC_9x6, syncId);
         this.owner = owner;
 
-        for (int row = 0; row < 6; row++) {
-            for (int column = 0; column < 9; column++) {
-                int index = row * 9 + column;
+        for (int index = 0; index < GRID_SIZE; index++) {
+            int column = index % 9;
+            int row = index / 9;
+            int x = 8 + column * 18;
+            int y = 18 + row * 18;
 
-                if (isGrid(index)) {
-                    this.addSlot(new Slot(container, index, 8 + column * 18, 18 + row * 18, Slot.Section.CONTAINER));
-                } else if (index == RESULT_SLOT) {
-                    this.addSlot(new Slot(container, index, 8 + column * 18, 18 + row * 18, Slot.Section.CONTAINER) {
-                        @Override
-                        public boolean mayPlace(ItemStack stack) {
-                            return false;
-                        }
+            if (isGrid(index)) {
+                this.addSlot(new Slot(container, index, x, y, Slot.Section.CONTAINER));
+            } else if (index == RESULT_SLOT) {
+                this.addSlot(new Slot(container, index, x, y, Slot.Section.RESULT) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return false;
+                    }
 
-                        @Override
-                        public void onTake(Player player, ItemStack stack) {
-                            handleCraft(stack);
-                        }
-                    });
-                } else {
-                    this.addSlot(new Slot(container, index, 8 + column * 18, 18 + row * 18, Slot.Section.CONTAINER) {
-                        @Override
-                        public boolean mayPlace(ItemStack stack) {
-                            return false;
-                        }
+                    @Override
+                    public boolean mayPickup(Player player) {
+                        // The click handler starts the craft instead
+                        return false;
+                    }
+                });
+            } else {
+                this.addSlot(new Slot(container, index, x, y, Slot.Section.CONTAINER) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return false;
+                    }
 
-                        @Override
-                        public boolean mayPickup(Player player) {
-                            return false;
-                        }
-                    });
-                }
+                    @Override
+                    public boolean mayPickup(Player player) {
+                        return false;
+                    }
+                });
             }
         }
 
-        // Player inventory, matching the vanilla layout for this menu type
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                this.addSlot(new Slot(playerInventory, column + row * 9 + 9, 8 + column * 18, 140 + row * 18, Slot.Section.INVENTORY));
+                this.addSlot(new Slot(playerInventory, column + row * 9 + 9,
+                    8 + column * 18, 140 + row * 18, Slot.Section.INVENTORY));
             }
         }
 
@@ -105,17 +123,34 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         return false;
     }
 
-    private void fillDecorations() {
-        ItemStack pane = new ItemStack(net.minecraft.world.item.Items.STAINED_GLASS_PANE.pick(net.minecraft.world.item.DyeColor.GRAY));
-        pane.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, false, new java.util.LinkedHashSet<>()));
+    private static boolean isResultFrame(int index) {
+        for (int slot : RESULT_FRAME) {
+            if (slot == index) return true;
+        }
 
+        return false;
+    }
+
+    private static ItemStack pane(DyeColor color) {
+        ItemStack stack = new ItemStack(Items.STAINED_GLASS_PANE.pick(color));
+        stack.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, false, new java.util.LinkedHashSet<>()));
+        return stack;
+    }
+
+    private void fillDecorations() {
         decorating = true;
         try {
-            for (int i = 0; i < 54; i++) {
-                if (isGrid(i) || i == RESULT_SLOT) continue;
-                if (i == 4) continue;
-                container.setItem(i, pane);
+            ItemStack dark = pane(DyeColor.BLACK);
+            ItemStack mid = pane(DyeColor.GRAY);
+
+            for (int index = 0; index < GRID_SIZE; index++) {
+                if (isGrid(index) || index == RESULT_SLOT) continue;
+
+                boolean outer = index < 9 || index >= 45 || index % 9 == 0 || index % 9 == 8;
+                container.setItem(index, outer ? dark : mid);
             }
+
+            container.setItem(ARROW_SLOT, arrow());
         } finally {
             decorating = false;
         }
@@ -123,7 +158,14 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         refreshResult();
     }
 
-    /** Recomputes the result slot from the current grid contents. */
+    private static ItemStack arrow() {
+        ItemStack stack = new ItemStack(Items.ARROW);
+        stack.set(DataComponents.CUSTOM_NAME, MiniMessage.deserialize("<gray>craft \u2192"));
+        stack.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, false, new java.util.LinkedHashSet<>()));
+        return stack;
+    }
+
+    /** Recomputes the result slot, the frame colours and the info item. */
     public void refreshResult() {
         if (decorating || refreshing) return;
 
@@ -137,57 +179,199 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
             RecipeManager.Recipe recipe = Infuse.getInstance().recipes().find(grid);
             ItemStack result = recipe == null ? ItemStack.EMPTY : recipe.effect().createItem();
 
-            pending = recipe == null ? null : recipe.effect();
+            pending = recipe == null ? null : nextVariant(recipe.effect());
 
-            // Only touch the container when the result actually changed, so setChanged()
-            // never re-triggers an update loop.
             ItemStack current = container.getItem(RESULT_SLOT);
             if (!ItemStack.matches(current, result)) {
                 container.setItem(RESULT_SLOT, result);
             }
+
+            updateFrame(recipe != null);
+            updateInfo(recipe);
         } finally {
             refreshing = false;
         }
     }
 
-    private void handleCraft(ItemStack result) {
-        if (pending == null) return;
+    /** The first potion of each type is the augmented one, as in the original plugin. */
+    private InfuseEffect nextVariant(InfuseEffect effect) {
+        Infuse plugin = Infuse.getInstance();
 
+        if (plugin.config().allowInfiniteEffects()) {
+            return effect.getAugmentedVersion();
+        }
+
+        InfuseEffect augmented = effect.getAugmentedVersion();
+        int limit = plugin.config().getCraftLimit(augmented);
+        int crafted = plugin.data().getExistingCount(augmented);
+
+        return crafted < limit ? augmented : effect;
+    }
+
+    private void updateFrame(boolean matched) {
+        ItemStack frame = pane(matched ? DyeColor.LIME : DyeColor.RED);
+
+        decorating = true;
         try {
-            craft();
-        } catch (Throwable t) {
-            Infuse.LOGGER.error("Crafting an Infuse effect failed", t);
+            for (int index : RESULT_FRAME) {
+                container.setItem(index, frame);
+            }
         } finally {
-            refreshResult();
+            decorating = false;
         }
     }
 
-    private void craft() {
-        InfuseEffect effect = pending;
+    private void updateInfo(RecipeManager.Recipe recipe) {
         Infuse plugin = Infuse.getInstance();
 
-        // Consume one of every ingredient
-        for (int index : GRID_SLOTS) {
-            ItemStack stack = container.getItem(index);
-            if (stack.isEmpty()) continue;
+        if (plugin.craftingQueue().isCrafting(owner.getUUID())) {
+            long left = plugin.craftingQueue().remainingSeconds(owner.getUUID());
 
-            stack.shrink(1);
-            container.setItem(index, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            ItemStack clock = new ItemStack(Items.CLOCK);
+            clock.set(DataComponents.CUSTOM_NAME, MiniMessage.deserialize("<gold>Brewing\u2026 <white>"
+                + formatSeconds(left)));
+            clock.set(DataComponents.LORE, new ItemLore(java.util.List.of(
+                MiniMessage.deserialize("<gray>The potion is ready in " + formatSeconds(left) + "."))));
+
+            decorating = true;
+            try {
+                container.setItem(INFO_SLOT, clock);
+            } finally {
+                decorating = false;
+            }
+
+            return;
         }
 
-        int crafted = plugin.data().getExistingCount(effect);
-        plugin.data().setExistingCount(effect, crafted + 1);
+        if (recipe == null) {
+            ItemStack hint = new ItemStack(Items.BOOK);
+            hint.set(DataComponents.CUSTOM_NAME, MiniMessage.deserialize("<gray>Place the ingredients"));
+            hint.set(DataComponents.LORE, new ItemLore(java.util.List.of(
+                MiniMessage.deserialize("<dark_gray>Use /recipes to see them."))));
 
-        if (plugin.config().regularBroadcast()) {
-            Message message = new Message(Message.MessageType.REGULAR_BROADCAST);
-            message.applyPlaceholder("player", owner.getName().getString());
-            message.applyPlaceholder("item", effect.getName());
-            message.applyPlaceholder("x", owner.blockPosition().getX());
-            message.applyPlaceholder("y", owner.blockPosition().getY());
-            message.applyPlaceholder("z", owner.blockPosition().getZ());
-            message.applyPlaceholder("dimension", dimensionName(owner));
+            decorating = true;
+            try {
+                container.setItem(INFO_SLOT, hint);
+            } finally {
+                decorating = false;
+            }
 
-            plugin.server().getPlayerList().broadcastSystemMessage(message.toComponent(), false);
+            return;
+        }
+
+        ItemStack info = new ItemStack(Items.EXPERIENCE_BOTTLE);
+        info.set(DataComponents.CUSTOM_NAME, MiniMessage.deserialize("<green>" + recipe.effect().getName().toString()));
+
+        int delay = Math.max(0, plugin.config().craftDelaySeconds());
+        String delayText = delay == 0 ? "<green>instant" : "<gold>" + formatSeconds(delay);
+
+        info.set(DataComponents.LORE, new ItemLore(java.util.List.of(
+            MiniMessage.deserialize("<gray>Click the result to craft"),
+            MiniMessage.deserialize("<gray>Brewing time: " + delayText))));
+
+        decorating = true;
+        try {
+            container.setItem(INFO_SLOT, info);
+        } finally {
+            decorating = false;
+        }
+    }
+
+    public static String formatSeconds(long seconds) {
+        long minutes = seconds / 60;
+        long rest = seconds % 60;
+        return String.format("%d:%02d", minutes, rest);
+    }
+
+    @Override
+    public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        if (slotId == RESULT_SLOT) {
+            attemptCraft();
+            return;
+        }
+
+        if (slotId >= 0 && slotId < GRID_SIZE && !isGrid(slotId)) {
+            return;
+        }
+
+        super.clicked(slotId, button, input, player);
+    }
+
+    /** Starts the craft for the current grid contents. */
+    private void attemptCraft() {
+        if (pending == null) return;
+
+        Infuse plugin = Infuse.getInstance();
+
+        try {
+            if (plugin.craftingQueue().isCrafting(owner.getUUID())) {
+                long left = plugin.craftingQueue().remainingSeconds(owner.getUUID());
+                owner.sendSystemMessage(MiniMessage.deserialize(
+                    "<red>You are already brewing something. Ready in " + formatSeconds(left) + "."));
+                return;
+            }
+
+            InfuseEffect effect = pending;
+
+            // Craft limits
+            if (!plugin.config().allowInfiniteEffects()) {
+                int limit = plugin.config().getCraftLimit(effect);
+                int crafted = plugin.data().getExistingCount(effect);
+
+                if (limit >= 0 && crafted >= limit) {
+                    owner.sendSystemMessage(MiniMessage.deserialize(
+                        "<red>The maximum number of <white>" + effect.getName().toString() + " <red>has been reached."));
+                    return;
+                }
+            }
+
+            // Consume the ingredients
+            for (int index : GRID_SLOTS) {
+                ItemStack stack = container.getItem(index);
+                if (stack.isEmpty()) continue;
+
+                stack.shrink(1);
+                container.setItem(index, stack.isEmpty() ? ItemStack.EMPTY : stack);
+            }
+
+            plugin.data().setExistingCount(effect, plugin.data().getExistingCount(effect) + 1);
+
+            int delay = Math.max(0, plugin.config().craftDelaySeconds());
+
+            if (delay == 0) {
+                ItemStack item = effect.createItem();
+                if (!owner.getInventory().add(item)) {
+                    owner.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                }
+
+                owner.sendSystemMessage(MiniMessage.deserialize(
+                    "<green>You crafted <white>" + effect.getName().toString() + "<green>."));
+            } else {
+                if (!plugin.craftingQueue().start(owner, effect)) return;
+
+                owner.sendSystemMessage(MiniMessage.deserialize(
+                    "<green>You start brewing <white>" + effect.getName().toString()
+                        + "<green>. Ready in <gold>" + formatSeconds(delay) + "<green>."));
+
+                if (plugin.config().regularBroadcast()) {
+                    Message message = new Message(Message.MessageType.REGULAR_BROADCAST);
+                    message.applyPlaceholder("player", owner.getName().getString());
+                    message.applyPlaceholder("item", effect.getName());
+                    message.applyPlaceholder("x", owner.blockPosition().getX());
+                    message.applyPlaceholder("y", owner.blockPosition().getY());
+                    message.applyPlaceholder("z", owner.blockPosition().getZ());
+                    message.applyPlaceholder("dimension", dimensionName(owner));
+
+                    plugin.server().getPlayerList().broadcastSystemMessage(message.toComponent(), false);
+                }
+            }
+
+            owner.closeContainer();
+        } catch (Throwable t) {
+            Infuse.LOGGER.error("Crafting an Infuse effect failed", t);
+            owner.sendSystemMessage(MiniMessage.deserialize("<red>Something went wrong, see the server log."));
+        } finally {
+            refreshResult();
         }
     }
 
@@ -203,23 +387,13 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
-        // Prevent pulling decoration items out of the GUI
-        if (slotId >= 0 && slotId < 54 && !isGrid(slotId) && slotId != RESULT_SLOT) {
-            return;
-        }
-
-        super.clicked(slotId, button, clickType, player);
-    }
-
-    @Override
     public boolean stillValid(Player player) {
         return true;
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        // Shift-clicking is deliberately unsupported to keep craft limits exact
+        // Shift-clicking is deliberately unsupported so the craft limits stay exact
         return ItemStack.EMPTY;
     }
 
@@ -228,7 +402,6 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         super.removed(player);
 
         try {
-            // Give the grid contents back so nothing is lost
             for (int index : GRID_SLOTS) {
                 ItemStack stack = container.getItem(index);
                 if (stack.isEmpty()) continue;
@@ -243,5 +416,4 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
             Infuse.LOGGER.error("Returning the crafting grid contents failed", t);
         }
     }
-
 }

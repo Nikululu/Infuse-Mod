@@ -21,6 +21,12 @@ public final class PassiveLoop {
     }
 
     public static void tick(Infuse plugin) {
+        try {
+            plugin.craftingQueue().tick();
+        } catch (RuntimeException e) {
+            Infuse.LOGGER.error("Crafting queue tick failed", e);
+        }
+
         for (ServerPlayer player : plugin.server().getPlayerList().getPlayers()) {
             InfuseEffect left = plugin.data().getEffect(player.getUUID(), "1");
             InfuseEffect right = plugin.data().getEffect(player.getUUID(), "2");
@@ -35,6 +41,19 @@ public final class PassiveLoop {
             } catch (RuntimeException e) {
                 Infuse.LOGGER.error("Could not update action bar for {}", player.getName().getString(), e);
             }
+        }
+    }
+
+    /** Immediately re-renders the action bar for one player after their effects changed. */
+    public static void refreshActionBar(ServerPlayer player) {
+        Infuse plugin = Infuse.getInstance();
+
+        try {
+            updateActionBar(plugin, player,
+                plugin.data().getEffect(player.getUUID(), "1"),
+                plugin.data().getEffect(player.getUUID(), "2"));
+        } catch (RuntimeException e) {
+            Infuse.LOGGER.error("Could not refresh the action bar for {}", player.getName().getString(), e);
         }
     }
 

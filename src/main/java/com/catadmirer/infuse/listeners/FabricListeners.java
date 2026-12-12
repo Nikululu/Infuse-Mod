@@ -114,6 +114,12 @@ public final class FabricListeners {
             if (plugin.config().joinEffectsEnabled()) {
                 plugin.effects().giveJoinEffect(player);
             }
+
+            try {
+                plugin.craftingQueue().deliverPending(player);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Could not deliver pending crafts for {}", player.getName().getString(), e);
+            }
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

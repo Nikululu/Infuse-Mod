@@ -4,6 +4,7 @@ import com.catadmirer.infuse.config.MainConfig;
 import com.catadmirer.infuse.effects.InfuseEffect;
 import com.catadmirer.infuse.listeners.HitTracker;
 import com.catadmirer.infuse.managers.CooldownManager;
+import com.catadmirer.infuse.managers.CraftingQueue;
 import com.catadmirer.infuse.managers.DataManager;
 import com.catadmirer.infuse.managers.EffectManager;
 import com.catadmirer.infuse.managers.RecipeManager;
@@ -37,6 +38,7 @@ public final class Infuse {
     private final RecipeManager recipeManager;
     private final HitTracker hitTracker;
     private final RitualManager ritualManager;
+    private final CraftingQueue craftingQueue;
     private RegionBlocker regionBlocker;
     private TrustManager trustManager;
     private MinecraftServer server;
@@ -48,6 +50,7 @@ public final class Infuse {
         this.recipeManager = new RecipeManager();
         this.hitTracker = new HitTracker();
         this.ritualManager = new RitualManager(this);
+        this.craftingQueue = new CraftingQueue(dataFolder().resolve("data/playerdata.yml"));
     }
 
     public static Infuse init() {
@@ -79,11 +82,13 @@ public final class Infuse {
 
         CooldownManager.restore(dataManager.loadCooldowns());
         effectManager.restoreEquippedEffects();
+        craftingQueue.load();
     }
 
     public void onServerStopping() {
         CooldownManager.cleanupAllExpiredCooldowns();
         dataManager.saveCooldowns(CooldownManager.snapshot());
+        craftingQueue.save();
         dataManager.save();
         ritualManager.stopRitual();
     }
@@ -121,6 +126,10 @@ public final class Infuse {
 
     public RitualManager rituals() {
         return ritualManager;
+    }
+
+    public CraftingQueue craftingQueue() {
+        return craftingQueue;
     }
 
     public TrustManager trust() {

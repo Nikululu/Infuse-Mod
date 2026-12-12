@@ -41,6 +41,7 @@ public final class SelfTest {
             checkLanguage(results);
             checkCooldowns(results);
             checkTrust(results);
+            checkEffectStorage(results);
 
             if (player != null) {
                 checkEquipCycle(results, player);
@@ -231,8 +232,38 @@ public final class SelfTest {
         results.add(new Result("cooldown cleanup", !CooldownManager.isOnCooldown(probe, "selftest_1"), ""));
     }
 
-    private static void checkTrust(List<Result> results) {
+    /**
+     * Regression test: removing an equipped effect must really delete it from the player data
+     * (nested YAML sections used to survive the delete, so the action bar kept the old effect).
+     */
+    private static void checkEffectStorage(List<Result> results) {
+        Infuse plugin = Infuse.getInstance();
         UUID owner = UUID.randomUUID();
+        InfuseEffect effect = InfuseEffect.getEffect(net.minecraft.resources.Identifier.parse("infuse:strength"));
+
+        if (effect == null) {
+            results.add(new Result("equipped effect storage", false, "strength effect missing"));
+            return;
+        }
+
+        try {
+            plugin.data().setEffect(owner, "1", effect);
+            boolean stored = effect.equals(plugin.data().getEffect(owner, "1"));
+
+            plugin.data().removeEffect(owner, "1");
+            boolean cleared = plugin.data().getEffect(owner, "1") == null;
+
+            results.add(new Result("equipped effect storage", stored && cleared,
+                "stored=" + stored + " removed=" + cleared));
+        } catch (RuntimeException e) {
+            results.add(new Result("equipped effect storage", false, e.getMessage()));
+        } finally {
+            plugin.data().removeEffect(owner, "1");
+            plugin.data().save();
+        }
+    }
+
+    private static void checkTrust(List<Result> results) {        UUID owner = UUID.randomUUID();
         UUID friend = UUID.randomUUID();
         Infuse plugin = Infuse.getInstance();
 

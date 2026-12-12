@@ -14,6 +14,7 @@ All files live in `config/infuse/`. The keys are the same as in the Paper plugin
 | `player_head_drops` | `true` | Drop player heads on death |
 | `brewing_gui` | `true` | Right-clicking a brewing stand opens the crafting GUI |
 | `drop_on_natural_death` | `true` | Drop effects when a player dies naturally |
+| `crafting.delay_seconds` | `300` | Brewing time before a crafted potion is handed out (`0` = instant) |
 | `effect_drops` | `random` | `random`, `prefer_1`, `prefer_2`, `only_1`, `only_2`, `none` |
 | `hit_counter_decay_seconds` | `15` | Decay of the ten-hit counter |
 | `join_effects_enabled` | `false` | Give a random effect on join |

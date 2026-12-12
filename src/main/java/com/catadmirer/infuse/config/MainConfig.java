@@ -128,6 +128,11 @@ public class MainConfig {
         return config.getBoolean("drop_on_natural_death", true);
     }
 
+    /** Seconds a crafted potion needs before it can be picked up. */
+    public int craftDelaySeconds() {
+        return config.getInt("crafting.delay_seconds", 300);
+    }
+
     //
     // Ritual configs
     //

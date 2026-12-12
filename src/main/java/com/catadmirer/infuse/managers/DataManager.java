@@ -96,7 +96,12 @@ public class DataManager implements TrustManager {
 
     @Override
     public void setTrusted(UUID player, Set<UUID> trusted) {
-        config.set(player + ".trust", trusted.stream().map(UUID::toString).toList());
+        if (trusted.isEmpty()) {
+            config.set(player + ".trust", null);
+        } else {
+            config.set(player + ".trust", trusted.stream().map(UUID::toString).toList());
+        }
+
         save();
     }
 

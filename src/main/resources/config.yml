@@ -318,6 +318,10 @@ thief:
   blacklisted_worlds: []
 
 
+
+# How long a crafted potion needs before it is handed to the player (0 = instant).
+crafting:
+  delay_seconds: 300
 # Whether the action bar should use the custom "infuse:effects" font from the resource pack.
 # Leave this false unless the pack is installed on the server, otherwise the icons show as boxes.
 use_custom_font: false
