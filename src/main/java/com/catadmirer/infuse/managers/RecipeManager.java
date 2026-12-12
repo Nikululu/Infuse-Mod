@@ -24,7 +24,7 @@ public class RecipeManager {
     public record Recipe(char[] shape, Map<Character, Item> ingredients, InfuseEffect effect) {
         /** Returns true when the 3x3 crafting grid matches this recipe. */
         public boolean matches(ItemStack[] grid) {
-            if (shape.length != 3) return false;
+            if (shape.length != 9 || grid.length != 9) return false;
 
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 3; column++) {

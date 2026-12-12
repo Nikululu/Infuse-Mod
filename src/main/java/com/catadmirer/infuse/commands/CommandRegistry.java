@@ -130,6 +130,10 @@ public final class CommandRegistry {
                     if (!guard(context.getSource(), "infuse.commands.infuse.controls", true)) return 0;
                     return controls(context.getSource(), StringArgument.getString(context, "mode"));
                 })))
+            .then(Commands.literal("selftest")
+                .executes(context -> selfTest(context.getSource(), null))
+                .then(Commands.argument("target", EntityArgument.player()).executes(context ->
+                    selfTest(context.getSource(), EntityArgument.getPlayer(context, "target")))))
         );
     }
 
@@ -474,8 +478,25 @@ public final class CommandRegistry {
         return 1;
     }
 
-    private static int draw(CommandSourceStack source, CommandContext<CommandSourceStack> context, int count) {
-        ServerPlayer player = requirePlayer(source);
+    private static int selfTest(CommandSourceStack source, ServerPlayer target) {
+        if (!guard(source, "infuse.commands.infuse.selftest", false)) return 0;
+
+        var results = SelfTest.run(target);
+        int failed = SelfTest.report(results);
+
+        source.sendSuccess(() -> Message.toComponent("<dark_gray>[<dark_purple>Infuse<dark_gray>] <gray>self test: <white>"
+            + results.size() + " checks, <green>" + (results.size() - failed) + " passed<gray>, <red>" + failed + " failed"), false);
+
+        for (var result : results) {
+            String color = result.passed() ? "<green>PASS " : "<red>FAIL ";
+            source.sendSuccess(() -> Message.toComponent(color + result.name()
+                + (result.detail().isEmpty() ? "" : " <dark_gray>- <gray>" + result.detail())), false);
+        }
+
+        return failed == 0 ? 1 : 0;
+    }
+
+    private static int draw(CommandSourceStack source, CommandContext<CommandSourceStack> context, int count) {        ServerPlayer player = requirePlayer(source);
         if (player == null) return 0;
         if (!(player.level() instanceof ServerLevel level)) return 0;
 
