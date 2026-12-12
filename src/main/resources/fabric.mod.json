@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "infuse",
+  "version": "${version}",
+  "name": "Infuse",
+  "description": "Craftable ability potions for SMP servers. Fabric port of the Paper plugin Infuse 2.4.5.",
+  "authors": [
+    "CatAdmirer",
+    "TurboJax",
+    "duff_mans_jnr"
+  ],
+  "contributors": [
+    "RealKai295",
+    "melut42"
+  ],
+  "contact": {
+    "homepage": "https://github.com/PluginMart/Infuse",
+    "sources": "https://github.com/Nikululu/Infuse-Mod",
+    "issues": "https://github.com/Nikululu/Infuse-Mod/issues"
+  },
+  "license": "GPL-3.0-or-later",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.catadmirer.infuse.InfuseMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": ">=0.169.3"
+  },
+  "suggests": {
+    "luckperms": "*"
+  }
+}

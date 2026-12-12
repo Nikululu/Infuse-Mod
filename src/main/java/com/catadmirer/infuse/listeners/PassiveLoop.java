@@ -1,0 +1,92 @@
+package com.catadmirer.infuse.listeners;
+
+import com.catadmirer.infuse.Infuse;
+import com.catadmirer.infuse.effects.InfuseEffect;
+import com.catadmirer.infuse.text.MiniMessage;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Runs every second: reapplies passives, respawns effect particles and updates the action bar
+ * with the equipped effects.
+ */
+public final class PassiveLoop {
+    private static final Set<UUID> leftDisabled = new HashSet<>();
+    private static final Set<UUID> rightDisabled = new HashSet<>();
+
+    private PassiveLoop() {
+    }
+
+    public static void tick(Infuse plugin) {
+        for (ServerPlayer player : plugin.server().getPlayerList().getPlayers()) {
+            InfuseEffect left = plugin.data().getEffect(player.getUUID(), "1");
+            InfuseEffect right = plugin.data().getEffect(player.getUUID(), "2");
+
+            runSlot(plugin, player, left, "1", leftDisabled);
+            runSlot(plugin, player, right, "2", rightDisabled);
+
+            com.catadmirer.infuse.managers.ParticleManager.spawnCursedParticles(player);
+
+            try {
+                updateActionBar(plugin, player, left, right);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Could not update action bar for {}", player.getName().getString(), e);
+            }
+        }
+    }
+
+    private static void runSlot(Infuse plugin, ServerPlayer player, InfuseEffect effect, String slot, Set<UUID> disabled) {
+        if (effect == null) {
+            disabled.remove(player.getUUID());
+            return;
+        }
+
+        boolean shouldBlock = plugin.regions().isEffectBlocked(player, effect);
+        boolean isBlocked = disabled.contains(player.getUUID());
+
+        if (shouldBlock && !isBlocked) {
+            effect.unequip(player, slot);
+            disabled.add(player.getUUID());
+            isBlocked = true;
+        } else if (!shouldBlock && isBlocked) {
+            effect.equip(player, slot);
+            disabled.remove(player.getUUID());
+            isBlocked = false;
+        }
+
+        if (isBlocked) return;
+
+        try {
+            effect.applyPassives(player, slot);
+            com.catadmirer.infuse.managers.ParticleManager.spawnEffectParticles(player, effect);
+        } catch (RuntimeException e) {
+            Infuse.LOGGER.error("Effect {} failed while ticking passives", effect, e);
+        }
+    }
+
+    private static void updateActionBar(Infuse plugin, ServerPlayer player, InfuseEffect left, InfuseEffect right) {
+        if (plugin.config().useCustomFont()) {
+            char placeholder = plugin.config().emptyEffectIcon() ? '\uffff' : ' ';
+            char leftIcon = left == null ? placeholder : left.getIcon(player, "1");
+            char rightIcon = right == null ? placeholder : right.getIcon(player, "2");
+            player.sendSystemMessage(Component.literal(leftIcon + " " + rightIcon), true);
+            return;
+        }
+
+        String leftText = left == null ? "<dark_gray>--" : "<white>" + left.getName();
+        String rightText = right == null ? "<dark_gray>--" : "<white>" + right.getName();
+
+        Component line = MiniMessage.deserialize("<dark_gray>[" + leftText + "<dark_gray>] <gray>| <dark_gray>["
+            + rightText + "<dark_gray>]");
+
+        player.sendSystemMessage(line, true);
+    }
+
+    public static void clear() {
+        leftDisabled.clear();
+        rightDisabled.clear();
+    }
+}

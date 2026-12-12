@@ -1,0 +1,22 @@
+# Build output
+build/
+.gradle/
+run/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Reference checkout of the original Paper plugin (not part of this repo)
+upstream/
+
+# Local server test data
+logs/
+crash-reports/
