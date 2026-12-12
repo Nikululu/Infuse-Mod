@@ -3,6 +3,11 @@ plugins {
     `java-library`
 }
 
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath("org.yaml:snakeyaml:2.5") }
+}
+
 val modGroup: String = project.property("group") as String
 val modVersion: String = project.property("version") as String
 val minecraftVersion: String = project.property("minecraft_version") as String
@@ -50,4 +55,87 @@ tasks.processResources {
     inputs.properties(props)
     filteringCharset = "UTF-8"
     filesMatching("fabric.mod.json") { expand(props) }
+}
+
+// ---------------------------------------------------------------------------
+// Generates vanilla shaped recipes from recipes.yml so the effects show up in
+// the vanilla recipe book and in recipe viewers such as JEI/REI.
+// ---------------------------------------------------------------------------
+val generatedRecipes = layout.buildDirectory.dir("generated/recipes")
+
+val generateRecipes = tasks.register("generateRecipes") {
+    description = "Turns recipes.yml into datapack recipe JSON files"
+    group = "build"
+
+    val source = file("src/main/resources/recipes.yml")
+    inputs.file(source)
+    outputs.dir(generatedRecipes)
+
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        val yaml = org.yaml.snakeyaml.Yaml()
+        val root: Map<String, Any?> = source.inputStream().use { input ->
+            yaml.load(input) as Map<String, Any?>
+        }
+
+        val outputDir = generatedRecipes.get().dir("data/infuse/recipe").asFile
+        outputDir.deleteRecursively()
+        outputDir.mkdirs()
+
+        var written = 0
+
+        root.forEach { (key, rawEntry) ->
+            if (key.startsWith("aug_")) return@forEach
+            if (rawEntry !is Map<*, *>) return@forEach
+
+            val shape = (rawEntry["shape"] as? List<*>)?.map { it.toString() } ?: return@forEach
+            val ingredients = rawEntry["ingredients"] as? Map<*, *> ?: return@forEach
+
+            if (shape.size != 3 || shape.any { it.length != 3 }) {
+                logger.warn("Skipping recipe '$key': shape must be 3x3")
+                return@forEach
+            }
+
+            val keyEntries = ingredients.entries.joinToString(",\n    ") { (label, item) ->
+                val id = item.toString().lowercase().let {
+                    if (it.contains(":")) it else "minecraft:$it"
+                }
+                "\"${label.toString().take(1)}\": \"$id\""
+            }
+
+            val pattern = shape.joinToString(",\n    ") { "\"$it\"" }
+
+            val json = """
+            {
+              "type": "minecraft:crafting_shaped",
+              "group": "infuse_effects",
+              "key": {
+                $keyEntries
+              },
+              "pattern": [
+                $pattern
+              ],
+              "result": {
+                "id": "minecraft:potion",
+                "count": 1,
+                "components": {
+                  "minecraft:custom_name": {"text": "Infuse Effect"},
+                  "minecraft:custom_data": {
+                    "infuse_effect": "infuse:$key"
+                  }
+                }
+              }
+            }
+            """.trimIndent()
+
+            File(outputDir, "$key.json").writeText(json, Charsets.UTF_8)
+            written++
+        }
+
+        logger.lifecycle("Generated $written Infuse recipe files")
+    }
+}
+
+sourceSets.main {
+    resources.srcDir(generateRecipes)
 }

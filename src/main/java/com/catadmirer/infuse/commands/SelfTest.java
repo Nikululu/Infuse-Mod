@@ -108,6 +108,26 @@ public final class SelfTest {
         results.add(new Result("recipe matching", matches == parsed.size(),
             matches + " of " + parsed.size() + " grids matched "
                 + (missing.isEmpty() ? "" : "failed: " + missing + "| " + firstFailure)));
+
+        // Vanilla recipes power the recipe book and recipe viewers like JEI
+        int registered = 0;
+        StringBuilder notRegistered = new StringBuilder();
+
+        for (RecipeManager.Recipe recipe : parsed) {
+            var key = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.parse("infuse:" + recipe.effect().getPlainKey()));
+
+            if (Infuse.getInstance().server().getRecipeManager().byKey(key).isPresent()) {
+                registered++;
+            } else {
+                notRegistered.append(recipe.effect().getPlainKey()).append(' ');
+            }
+        }
+
+        results.add(new Result("vanilla recipes for JEI", registered == parsed.size(),
+            registered + " of " + parsed.size() + " registered "
+                + (notRegistered.isEmpty() ? "" : "missing: " + notRegistered)));
     }
 
     /** Human readable dump of the first recipe that failed to match. */

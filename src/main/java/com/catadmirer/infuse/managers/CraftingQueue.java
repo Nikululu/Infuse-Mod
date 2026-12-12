@@ -2,23 +2,28 @@ package com.catadmirer.infuse.managers;
 
 import com.catadmirer.infuse.Infuse;
 import com.catadmirer.infuse.effects.InfuseEffect;
-import com.catadmirer.infuse.text.Message;
 import com.catadmirer.infuse.util.YamlConfig;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
- * Effects are not finished instantly: a crafted potion is "brewing" for
- * {@code crafting.delay_seconds} and is handed out when the timer runs out. Entries are stored in
- * the player data so a restart does not lose them.
+ * Effects are not finished instantly: a crafted potion brews for
+ * {@code crafting.delay_seconds} and then appears on the brewing stand it was crafted at.
+ * Entries are stored in the player data so a restart does not lose them.
  */
 public class CraftingQueue {
-    private record Pending(String effectKey, long endsAt) {
+    private record Pending(String effectKey, long endsAt, String dimension, BlockPos pos) {
     }
 
     private final Map<UUID, Pending> pending = new HashMap<>();
@@ -38,9 +43,18 @@ public class CraftingQueue {
             if (!(value instanceof Map<?, ?> entry)) return;
 
             try {
-                String effectKey = String.valueOf(entry.get("effect"));
-                long endsAt = ((Number) entry.get("ends")).longValue();
-                pending.put(UUID.fromString(String.valueOf(uuidKey)), new Pending(effectKey, endsAt));
+                java.util.Map<String, Object> data = new java.util.HashMap<>();
+                entry.forEach((k, v) -> data.put(String.valueOf(k), v));
+
+                String effectKey = String.valueOf(data.get("effect"));
+                long endsAt = ((Number) data.get("ends")).longValue();
+                String dimension = String.valueOf(data.getOrDefault("dimension", "minecraft:overworld"));
+                int x = ((Number) data.getOrDefault("x", 0)).intValue();
+                int y = ((Number) data.getOrDefault("y", 64)).intValue();
+                int z = ((Number) data.getOrDefault("z", 0)).intValue();
+
+                pending.put(UUID.fromString(String.valueOf(uuidKey)),
+                    new Pending(effectKey, endsAt, dimension, new BlockPos(x, y, z)));
             } catch (RuntimeException e) {
                 Infuse.LOGGER.warn("Skipping invalid pending craft entry {}", value);
             }
@@ -54,6 +68,10 @@ public class CraftingQueue {
             Map<String, Object> value = new HashMap<>();
             value.put("effect", entry.effectKey());
             value.put("ends", entry.endsAt());
+            value.put("dimension", entry.dimension());
+            value.put("x", entry.pos().getX());
+            value.put("y", entry.pos().getY());
+            value.put("z", entry.pos().getZ());
 
             stored.put(uuid.toString(), value);
         });
@@ -73,14 +91,19 @@ public class CraftingQueue {
         return Math.max(0, (entry.endsAt() - System.currentTimeMillis() + 999) / 1000);
     }
 
-    /** Queues a finished craft; returns false when the player is already brewing something. */
-    public boolean start(ServerPlayer player, InfuseEffect effect) {
+    /** Queues a craft; the potion appears on top of {@code stand} when the timer is done. */
+    public boolean start(ServerPlayer player, InfuseEffect effect, ServerLevel level, BlockPos stand) {
         if (isCrafting(player.getUUID())) return false;
 
         long delay = Math.max(0, Infuse.getInstance().config().craftDelaySeconds());
-        pending.put(player.getUUID(), new Pending(effect.key().toString(), System.currentTimeMillis() + delay * 1000L));
-        save();
 
+        pending.put(player.getUUID(), new Pending(
+            effect.key().toString(),
+            System.currentTimeMillis() + delay * 1000L,
+            level.dimension().identifier().toString(),
+            stand.immutable()));
+
+        save();
         return true;
     }
 
@@ -97,7 +120,7 @@ public class CraftingQueue {
             ServerPlayer player = Infuse.getInstance().server().getPlayerList().getPlayer(entry.getKey());
             if (player == null) continue;
 
-            deliver(player, entry.getValue().effectKey());
+            deliver(player, entry.getValue());
             iterator.remove();
             changed = true;
         }
@@ -115,30 +138,58 @@ public class CraftingQueue {
         pending.remove(player.getUUID());
         save();
 
-        deliver(player, entry.effectKey());
+        deliver(player, entry);
     }
 
-    private void deliver(ServerPlayer player, String effectKey) {
-        InfuseEffect effect = InfuseEffect.getEffect(Identifier.parse(effectKey));
+    private void deliver(ServerPlayer player, Pending entry) {
+        InfuseEffect effect = InfuseEffect.getEffect(Identifier.parse(entry.effectKey()));
         if (effect == null) {
-            Infuse.LOGGER.warn("Finished craft references unknown effect {}", effectKey);
+            Infuse.LOGGER.warn("Finished craft references unknown effect {}", entry.effectKey());
             return;
         }
 
         ItemStack item = effect.createItem();
+        ResourceKey<Level> dimensionKey = ResourceKey.create(Registries.DIMENSION, Identifier.parse(entry.dimension()));
+        ServerLevel level = player.level().getServer().getLevel(dimensionKey);
 
-        if (!player.getInventory().add(item)) {
-            player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        boolean dropped = level != null && dropAt(level, entry.pos(), item);
+
+        // Fallback when the stand is gone or its chunk is not loaded
+        if (!dropped) {
+            if (!player.getInventory().add(item)) {
+                player.drop(item, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+
+            player.getInventory().setChanged();
         }
 
-        player.getInventory().setChanged();
-
-        Message message = new Message(Message.MessageType.EFFECT_EQUIPPED);
-        message.applyPlaceholder("effect_name", effect.getName());
         player.sendSystemMessage(com.catadmirer.infuse.text.MiniMessage.deserialize(
-            "<green>Your " + effect.getName().toString() + "<green> is ready! <gray>(drink it to equip)"));
+            "<green>Your " + effect.getName().toString() + "<green> is ready"
+                + (dropped ? " <gray>at the brewing stand." : " <gray>(in your inventory).")));
 
-        Infuse.LOGGER.info("Finished brewing {} for {}", effect, player.getName().getString());
+        Infuse.LOGGER.info("Finished brewing {} for {} at {}", effect, player.getName().getString(), entry.pos());
+    }
+
+    /** Places the finished potion on top of the brewing stand. */
+    private boolean dropAt(ServerLevel level, BlockPos pos, ItemStack item) {
+        if (!level.isLoaded(pos)) {
+            return false;
+        }
+
+        ItemEntity entity = new ItemEntity(level,
+            pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, item);
+        entity.setDeltaMovement(0, 0.1, 0);
+        entity.setDefaultPickUpDelay();
+
+        if (!level.addFreshEntity(entity)) {
+            return false;
+        }
+
+        level.playSound(null, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5,
+            net.minecraft.sounds.SoundEvents.BREWING_STAND_BREW,
+            net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+
+        return true;
     }
 
     public void clear(UUID uuid) {

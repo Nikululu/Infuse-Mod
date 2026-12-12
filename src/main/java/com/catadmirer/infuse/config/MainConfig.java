@@ -166,7 +166,7 @@ public class MainConfig {
     }
 
     public String effectDrops() {
-        return config.getString("effect_drops", "random");
+        return config.getString("effect_drops", "both");
     }
 
     public int hitCounterDecaySeconds() {

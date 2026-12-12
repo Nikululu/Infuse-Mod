@@ -50,7 +50,7 @@ public final class CommandRegistry {
                 ServerPlayer player = requirePlayer(context.getSource());
                 if (player == null) return 0;
 
-                com.catadmirer.infuse.inventories.CraftingGui.open(player, player.blockPosition());
+                com.catadmirer.infuse.inventories.CraftingGui.openBrowser(player);
                 return 1;
             }))
             .then(Commands.literal("reload").executes(context -> {

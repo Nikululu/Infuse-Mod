@@ -67,9 +67,9 @@ public final class FabricListeners {
 
             if (stack.isEmpty()) return InteractionResult.PASS;
 
-            // Drinking an Infuse potion equips the effect instead of applying a vanilla potion
+            // Drinking an Infuse potion equips the effect; sneaking targets the second slot
             if (InfuseEffect.getEffect(stack) != null) {
-                equipFromPotion(serverPlayer, stack);
+                equipFromPotion(serverPlayer, stack, player.isShiftKeyDown() ? "2" : "1");
                 return InteractionResult.SUCCESS;
             }
 
@@ -131,27 +131,29 @@ public final class FabricListeners {
     }
 
     /**
-     * Equips the effect of a potion the player just used. Mirrors the original plugin: try slot 1,
-     * otherwise drain slot 2 and use that one.
+     * Equips the effect of a potion the player just used. Slot 1 by default, slot 2 while sneaking;
+     * if the chosen slot is taken the other one is used (draining whatever was in it).
      */
-    public static void equipFromPotion(ServerPlayer player, ItemStack stack) {
+    public static void equipFromPotion(ServerPlayer player, ItemStack stack, String preferredSlot) {
         Infuse plugin = Infuse.getInstance();
 
         InfuseEffect effect = InfuseEffect.getEffect(stack);
         if (effect == null) return;
 
-        var result = plugin.effects().equipEffect(player, effect, "1", false);
+        String otherSlot = preferredSlot.equals("1") ? "2" : "1";
+
+        var result = plugin.effects().equipEffect(player, effect, preferredSlot, false);
 
         if (result.type() == com.catadmirer.infuse.managers.EffectManager.EquipResultType.FAIL) {
-            // Slot 1 is taken: free slot 2 (the effect in it goes back to the inventory) and use it
-            if (plugin.data().getEffect(player.getUUID(), "2") != null) {
-                var drained = plugin.effects().drainEffect(player, "2");
+            // Chosen slot is taken: free the other slot and use that one
+            if (plugin.data().getEffect(player.getUUID(), otherSlot) != null) {
+                var drained = plugin.effects().drainEffect(player, otherSlot);
                 if (drained.type() != com.catadmirer.infuse.managers.EffectManager.EquipResultType.SUCCESS) {
                     return;
                 }
             }
 
-            result = plugin.effects().equipEffect(player, effect, "2", false);
+            result = plugin.effects().equipEffect(player, effect, otherSlot, false);
         }
 
         if (result.type() != com.catadmirer.infuse.managers.EffectManager.EquipResultType.SUCCESS) {

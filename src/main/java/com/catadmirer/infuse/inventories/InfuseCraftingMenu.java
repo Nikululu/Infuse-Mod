@@ -57,13 +57,18 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
     };
 
     private final ServerPlayer owner;
+    private final net.minecraft.server.level.ServerLevel level;
+    private final net.minecraft.core.BlockPos stand;
     private InfuseEffect pending;
     private boolean refreshing;
     private boolean decorating;
 
-    public InfuseCraftingMenu(int syncId, Inventory playerInventory, ServerPlayer owner) {
+    public InfuseCraftingMenu(int syncId, Inventory playerInventory, ServerPlayer owner,
+                              net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos stand) {
         super(MenuType.GENERIC_9x6, syncId);
         this.owner = owner;
+        this.level = level;
+        this.stand = stand;
 
         for (int index = 0; index < GRID_SIZE; index++) {
             int column = index % 9;
@@ -347,7 +352,7 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
                 owner.sendSystemMessage(MiniMessage.deserialize(
                     "<green>You crafted <white>" + effect.getName().toString() + "<green>."));
             } else {
-                if (!plugin.craftingQueue().start(owner, effect)) return;
+                if (!plugin.craftingQueue().start(owner, effect, level, stand)) return;
 
                 owner.sendSystemMessage(MiniMessage.deserialize(
                     "<green>You start brewing <white>" + effect.getName().toString()

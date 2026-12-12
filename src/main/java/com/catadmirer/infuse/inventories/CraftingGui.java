@@ -15,8 +15,26 @@ public final class CraftingGui {
     private CraftingGui() {
     }
 
-    public static void open(ServerPlayer player, BlockPos pos) {
+    /** Opens the read-only effect overview used by {@code /infuse gui}. */
+    public static void openBrowser(ServerPlayer player) {
         try {
+            player.openMenu(new MenuProvider() {
+                @Override
+                public Component getDisplayName() {
+                    return EffectBrowserMenu.TITLE;
+                }
+
+                @Override
+                public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player viewer) {
+                    return new EffectBrowserMenu(syncId, inventory, player);
+                }
+            });
+        } catch (Throwable t) {
+            Infuse.LOGGER.error("Could not open the effect browser for {}", player.getName().getString(), t);
+        }
+    }
+
+    public static void open(ServerPlayer player, BlockPos pos) {        try {
             Infuse.getInstance().recipes().load();
 
             player.openMenu(new MenuProvider() {
@@ -27,7 +45,7 @@ public final class CraftingGui {
 
                 @Override
                 public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player viewer) {
-                    return new InfuseCraftingMenu(syncId, inventory, player);
+                    return new InfuseCraftingMenu(syncId, inventory, player, (net.minecraft.server.level.ServerLevel) player.level(), pos);
                 }
             });
         } catch (Throwable t) {
