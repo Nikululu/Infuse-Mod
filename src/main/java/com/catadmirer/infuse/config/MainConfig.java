@@ -61,12 +61,18 @@ public class MainConfig {
 
     /** Carries over any keys the shipped defaults gained since the file was written. */
     public void applyUpdates() {
-        YamlConfig defaults = new YamlConfig(folder.resolve("config.yml.default"));
         Resources.copyIfMissing(folder, "config.yml");
+
+        YamlConfig defaults = loadBundledDefaults();
+        if (defaults == null) return;
 
         boolean changed = false;
         for (String key : List.of(
             "auto_install_pack_to_players",
+            "use_custom_font",
+            "crafting.delay_seconds",
+            "regions.disabled_dimensions",
+            "regions.blocked_zones",
             "emerald.passive.preserve_consumables_chance",
             "emerald.spark.preserve_consumables_chance",
             "emerald.passive.preserve_experience_bottle_chance",
@@ -89,6 +95,31 @@ public class MainConfig {
 
         if (changed) {
             saveSilently();
+        }
+    }
+
+    /** Loads the bundled default config so missing keys can be filled in. */
+    private YamlConfig loadBundledDefaults() {
+        Path temp = folder.resolve(".config.defaults.yml");
+
+        try (java.io.InputStream in = MainConfig.class.getResourceAsStream("/config.yml")) {
+            if (in == null) return null;
+
+            java.nio.file.Files.createDirectories(folder);
+            java.nio.file.Files.copy(in, temp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            YamlConfig defaults = new YamlConfig(temp);
+            defaults.load();
+            return defaults;
+        } catch (java.io.IOException e) {
+            Infuse.LOGGER.warn("Could not read the bundled default config", e);
+            return null;
+        } finally {
+            try {
+                java.nio.file.Files.deleteIfExists(temp);
+            } catch (java.io.IOException ignored) {
+                // best effort
+            }
         }
     }
 
