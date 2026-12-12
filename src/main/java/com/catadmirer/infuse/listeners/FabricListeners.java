@@ -32,8 +32,13 @@ public final class FabricListeners {
 
             if (state.is(Blocks.BREWING_STAND)) {
                 if (plugin.config().brewingGui()) {
-                    com.catadmirer.infuse.inventories.CraftingGui.open(serverPlayer, hitResult.getBlockPos());
-                    return InteractionResult.SUCCESS;
+                    try {
+                        com.catadmirer.infuse.inventories.CraftingGui.open(serverPlayer, hitResult.getBlockPos());
+                        return InteractionResult.SUCCESS;
+                    } catch (Throwable t) {
+                        Infuse.LOGGER.error("Could not open the crafting menu", t);
+                        return InteractionResult.PASS;
+                    }
                 }
 
                 return InteractionResult.PASS;

@@ -48,6 +48,8 @@ public class RecipeManager {
 
     private final Path file;
     private final YamlConfig config;
+    /** Parsed recipes, rebuilt whenever the file is (re)loaded. */
+    private List<Recipe> cached;
 
     public RecipeManager() {
         this.file = Infuse.dataFolder().resolve("recipes.yml");
@@ -60,6 +62,8 @@ public class RecipeManager {
         if (!config.load()) {
             Infuse.LOGGER.warn("Could not read recipes.yml. Effect crafting will be unavailable.");
         }
+
+        cached = null;
     }
 
     /** Called on server start; recipes are resolved on demand, so only the file is validated. */
@@ -76,6 +80,8 @@ public class RecipeManager {
 
     /** All recipes that have a valid shape and ingredient mapping. */
     public List<Recipe> recipes() {
+        if (cached != null) return cached;
+
         List<Recipe> result = new ArrayList<>();
 
         for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
@@ -87,7 +93,8 @@ public class RecipeManager {
             }
         }
 
-        return result;
+        cached = List.copyOf(result);
+        return cached;
     }
 
     /** Resolves the recipe for an effect, or {@code null} when it is misconfigured. */

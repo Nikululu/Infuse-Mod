@@ -16,18 +16,24 @@ public final class CraftingGui {
     }
 
     public static void open(ServerPlayer player, BlockPos pos) {
-        Infuse.getInstance().recipes().load();
+        try {
+            Infuse.getInstance().recipes().load();
 
-        player.openMenu(new MenuProvider() {
-            @Override
-            public Component getDisplayName() {
-                return InfuseCraftingMenu.TITLE;
-            }
+            player.openMenu(new MenuProvider() {
+                @Override
+                public Component getDisplayName() {
+                    return InfuseCraftingMenu.TITLE;
+                }
 
-            @Override
-            public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player viewer) {
-                return new InfuseCraftingMenu(syncId, inventory, player);
-            }
-        });
+                @Override
+                public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player viewer) {
+                    return new InfuseCraftingMenu(syncId, inventory, player);
+                }
+            });
+        } catch (Throwable t) {
+            // A broken GUI must never take the server thread down
+            Infuse.LOGGER.error("Could not open the Infuse crafting menu for {}", player.getName().getString(), t);
+            player.sendSystemMessage(Component.literal("Could not open the crafting menu. Check the server log."));
+        }
     }
 }

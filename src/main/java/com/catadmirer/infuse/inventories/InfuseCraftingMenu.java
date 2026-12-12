@@ -32,12 +32,18 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         @Override
         public void setChanged() {
             super.setChanged();
-            InfuseCraftingMenu.this.refreshResult();
+
+            // Guards against the recursion refreshResult -> setItem -> setChanged -> refreshResult
+            if (!InfuseCraftingMenu.this.refreshing) {
+                InfuseCraftingMenu.this.refreshResult();
+            }
         }
     };
 
     private final ServerPlayer owner;
     private InfuseEffect pending;
+    private boolean refreshing;
+    private boolean decorating;
 
     public InfuseCraftingMenu(int syncId, Inventory playerInventory, ServerPlayer owner) {
         super(MenuType.GENERIC_9x6, syncId);
@@ -103,35 +109,60 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
         ItemStack pane = new ItemStack(net.minecraft.world.item.Items.STAINED_GLASS_PANE.pick(net.minecraft.world.item.DyeColor.GRAY));
         pane.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, false, new java.util.LinkedHashSet<>()));
 
-        for (int i = 0; i < 54; i++) {
-            if (isGrid(i) || i == RESULT_SLOT) continue;
-            if (i == 4) continue;
-            container.setItem(i, pane);
+        decorating = true;
+        try {
+            for (int i = 0; i < 54; i++) {
+                if (isGrid(i) || i == RESULT_SLOT) continue;
+                if (i == 4) continue;
+                container.setItem(i, pane);
+            }
+        } finally {
+            decorating = false;
         }
+
+        refreshResult();
     }
 
     /** Recomputes the result slot from the current grid contents. */
     public void refreshResult() {
-        ItemStack[] grid = new ItemStack[9];
-        for (int i = 0; i < 9; i++) {
-            grid[i] = container.getItem(GRID_SLOTS[i]);
+        if (decorating || refreshing) return;
+
+        refreshing = true;
+        try {
+            ItemStack[] grid = new ItemStack[9];
+            for (int i = 0; i < 9; i++) {
+                grid[i] = container.getItem(GRID_SLOTS[i]);
+            }
+
+            RecipeManager.Recipe recipe = Infuse.getInstance().recipes().find(grid);
+            ItemStack result = recipe == null ? ItemStack.EMPTY : recipe.effect().createItem();
+
+            pending = recipe == null ? null : recipe.effect();
+
+            // Only touch the container when the result actually changed, so setChanged()
+            // never re-triggers an update loop.
+            ItemStack current = container.getItem(RESULT_SLOT);
+            if (!ItemStack.matches(current, result)) {
+                container.setItem(RESULT_SLOT, result);
+            }
+        } finally {
+            refreshing = false;
         }
-
-        RecipeManager.Recipe recipe = Infuse.getInstance().recipes().find(grid);
-
-        if (recipe == null) {
-            pending = null;
-            container.setItem(RESULT_SLOT, ItemStack.EMPTY);
-            return;
-        }
-
-        pending = recipe.effect();
-        container.setItem(RESULT_SLOT, recipe.effect().createItem());
     }
 
     private void handleCraft(ItemStack result) {
         if (pending == null) return;
 
+        try {
+            craft();
+        } catch (Throwable t) {
+            Infuse.LOGGER.error("Crafting an Infuse effect failed", t);
+        } finally {
+            refreshResult();
+        }
+    }
+
+    private void craft() {
         InfuseEffect effect = pending;
         Infuse plugin = Infuse.getInstance();
 
@@ -158,8 +189,6 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
 
             plugin.server().getPlayerList().broadcastSystemMessage(message.toComponent(), false);
         }
-
-        refreshResult();
     }
 
     static String dimensionName(ServerPlayer player) {
@@ -198,16 +227,20 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
 
-        // Give the grid contents back so nothing is lost
-        for (int index : GRID_SLOTS) {
-            ItemStack stack = container.getItem(index);
-            if (stack.isEmpty()) continue;
+        try {
+            // Give the grid contents back so nothing is lost
+            for (int index : GRID_SLOTS) {
+                ItemStack stack = container.getItem(index);
+                if (stack.isEmpty()) continue;
 
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                if (!player.getInventory().add(stack)) {
+                    player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                }
+
+                container.setItem(index, ItemStack.EMPTY);
             }
-
-            container.setItem(index, ItemStack.EMPTY);
+        } catch (Throwable t) {
+            Infuse.LOGGER.error("Returning the crafting grid contents failed", t);
         }
     }
 
