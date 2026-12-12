@@ -91,6 +91,12 @@ public final class Infuse {
         craftingQueue.save();
         dataManager.save();
         ritualManager.stopRitual();
+
+        // Make sure nobody stays hidden from the tab list after a restart
+        com.catadmirer.infuse.effects.Invis.clearHidden();
+        for (var player : server.getPlayerList().getPlayers()) {
+            com.catadmirer.infuse.util.Vanish.showToAll(player);
+        }
     }
 
     public MinecraftServer server() {

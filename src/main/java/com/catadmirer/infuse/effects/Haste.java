@@ -42,7 +42,7 @@ public class Haste extends InfuseEffect {
     public void activateSpark(ServerPlayer owner, String slot) {
         if (!startSpark(owner, slot)) return;
 
-        owner.addEffect(new MobEffectInstance(MobEffects.HASTE, 20 * 15, 3, false, true));
+        owner.addEffect(new MobEffectInstance(MobEffects.HASTE, 20 * 15, scaledInt(3) - 1, false, true));
     }
 
     @Override
@@ -82,9 +82,9 @@ public class Haste extends InfuseEffect {
     private void enchantIfTool(ServerPlayer owner, ItemStack item) {
         if (item.isEmpty() || !ItemUtil.isTool(item)) return;
 
-        ItemUtil.applySpecialEnchantment(item, FORTUNE_KEY, holder(Enchantments.FORTUNE, owner), plugin.config().hasteFortuneLevel());
-        ItemUtil.applySpecialEnchantment(item, EFFICIENCY_KEY, holder(Enchantments.EFFICIENCY, owner), plugin.config().hasteEfficiencyLevel());
-        ItemUtil.applySpecialEnchantment(item, UNBREAKING_KEY, holder(Enchantments.UNBREAKING, owner), plugin.config().hasteUnbreakingLevel());
+        ItemUtil.applySpecialEnchantment(item, FORTUNE_KEY, holder(Enchantments.FORTUNE, owner), scaledInt(plugin.config().hasteFortuneLevel()));
+        ItemUtil.applySpecialEnchantment(item, EFFICIENCY_KEY, holder(Enchantments.EFFICIENCY, owner), scaledInt(plugin.config().hasteEfficiencyLevel()));
+        ItemUtil.applySpecialEnchantment(item, UNBREAKING_KEY, holder(Enchantments.UNBREAKING, owner), scaledInt(plugin.config().hasteUnbreakingLevel()));
     }
 
     /** Removes the enchantments this effect added from an item. */

@@ -37,7 +37,7 @@ public class Emerald extends InfuseEffect {
         ItemStack mainHand = owner.getMainHandItem();
         if (ItemUtil.isSword(mainHand)) {
             ItemUtil.applySpecialEnchantment(mainHand, LOOTING_KEY,
-                holder(owner, Enchantments.LOOTING), plugin.config().emeraldLootingLevel());
+                holder(owner, Enchantments.LOOTING), scaledInt(plugin.config().emeraldLootingLevel()));
         }
     }
 
@@ -69,7 +69,7 @@ public class Emerald extends InfuseEffect {
         ItemStack mainHand = owner.getMainHandItem();
         if (ItemUtil.isSword(mainHand)) {
             ItemUtil.applySpecialEnchantment(mainHand, LOOTING_KEY,
-                holder(owner, Enchantments.LOOTING), plugin.config().emeraldLootingLevel());
+                holder(owner, Enchantments.LOOTING), scaledInt(plugin.config().emeraldLootingLevel()));
         }
     }
 
@@ -118,7 +118,7 @@ public class Emerald extends InfuseEffect {
 
         int fixed = plugin.config().emeraldExpPerHit();
         float percent = plugin.config().emeraldExpPercent();
-        int stolen = Math.min(available, Math.max(0, (int) (available * percent) + fixed));
+        int stolen = Math.min(available, Math.max(0, (int) ((available * percent + fixed) * power())));
         if (stolen <= 0) return;
 
         victim.giveExperiencePoints(-stolen);
@@ -142,7 +142,7 @@ public class Emerald extends InfuseEffect {
         if (!ItemUtil.isSword(newItem)) return;
 
         ItemUtil.applySpecialEnchantment(newItem, LOOTING_KEY,
-            holder(player, Enchantments.LOOTING), plugin.config().emeraldLootingLevel());
+            holder(player, Enchantments.LOOTING), scaledInt(plugin.config().emeraldLootingLevel()));
     }
 
     @Override

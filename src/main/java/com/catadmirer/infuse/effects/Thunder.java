@@ -118,7 +118,7 @@ public class Thunder extends InfuseEffect {
 
         level.playSound(null, target.getX(), target.getY(), target.getZ(), net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F);
 
-        target.hurtServer(level, level.damageSources().lightningBolt(), (float) plugin.config().thunderThunderDamage());
+        target.hurtServer(level, level.damageSources().lightningBolt(), (float) plugin.config().thunderThunderDamage() * power());
     }
 
     /** Ten hits give the attacker a lightning chain that hops between nearby players. */

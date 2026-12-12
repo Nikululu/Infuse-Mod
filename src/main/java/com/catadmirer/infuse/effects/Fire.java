@@ -58,7 +58,7 @@ public class Fire extends InfuseEffect {
 
             if (remaining % 20 == 0) {
                 target.hurtServer((net.minecraft.server.level.ServerLevel) owner.level(),
-                    owner.damageSources().playerAttack(owner), 8);
+                    owner.damageSources().playerAttack(owner), 8 * power());
             }
         }
     }
@@ -76,7 +76,7 @@ public class Fire extends InfuseEffect {
             if (target instanceof ServerPlayer other && plugin.trust().isMutuallyTrusted(owner.getUUID(), other.getUUID())) continue;
             if (target instanceof ServerPlayer other && plugin.regions().isEffectBlocked(other, this)) continue;
 
-            target.setRemainingFireTicks(100);
+            target.setRemainingFireTicks(scaledInt(100));
         }
 
         // 100 ticks of burning aura around the caster
@@ -119,7 +119,7 @@ public class Fire extends InfuseEffect {
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
         if (target instanceof ServerPlayer other && plugin.regions().isEffectBlocked(other, this)) return;
 
-        target.setRemainingFireTicks(100);
+        target.setRemainingFireTicks(scaledInt(100));
     }
 
     @Override

@@ -40,9 +40,9 @@ public class Heart extends InfuseEffect {
         if (attribute == null) return;
 
         if (attribute.getModifier(boostId(slot)) == null) {
-            attribute.addTransientModifier(new AttributeModifier(boostId(slot), 10,
+            attribute.addTransientModifier(new AttributeModifier(boostId(slot), 10 * power(),
                 AttributeModifier.Operation.ADD_VALUE));
-            owner.heal(10);
+            owner.heal(10 * power());
         }
     }
 
@@ -63,7 +63,7 @@ public class Heart extends InfuseEffect {
         if (attribute == null) return;
 
         if (attribute.getModifier(sparkBoostId(slot)) == null) {
-            attribute.addTransientModifier(new AttributeModifier(sparkBoostId(slot), 10,
+            attribute.addTransientModifier(new AttributeModifier(sparkBoostId(slot), 10 * power(),
                 AttributeModifier.Operation.ADD_VALUE));
         }
 
@@ -100,7 +100,7 @@ public class Heart extends InfuseEffect {
         if (plugin.regions().isEffectBlocked(player, this)) return;
 
         if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2400, 4, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2400, scaledInt(4) - 1, false, false));
         } else {
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 0, false, false));
         }

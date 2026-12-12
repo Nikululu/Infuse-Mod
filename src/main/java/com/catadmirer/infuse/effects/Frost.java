@@ -79,7 +79,7 @@ public class Frost extends InfuseEffect {
             if (plugin.trust().isMutuallyTrusted(owner.getUUID(), target.getUUID())) continue;
             if (plugin.regions().isEffectBlocked(target, this)) continue;
 
-            target.setTicksFrozen(200);
+            target.setTicksFrozen(scaledInt(200));
             var jump = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
             if (jump != null) {
                 jump.setBaseValue(0.1);
@@ -128,7 +128,7 @@ public class Frost extends InfuseEffect {
         if (!frozenAttackers.contains(attacker.getUUID())) return;
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
 
-        target.setTicksFrozen(200);
+        target.setTicksFrozen(scaledInt(200));
     }
 
     @Override
@@ -136,7 +136,7 @@ public class Frost extends InfuseEffect {
         if (!plugin.data().hasEffect(attacker.getUUID(), this)) return;
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
 
-        target.setTicksFrozen(200);
+        target.setTicksFrozen(scaledInt(200));
     }
 
     public static void clear(UUID uuid) {

@@ -57,7 +57,7 @@ public class Ocean extends InfuseEffect {
             target.setAirSupply(air);
 
             if (air <= 0) {
-                target.hurtServer(level, level.damageSources().drown(), drownDamage);
+                target.hurtServer(level, level.damageSources().drown(), drownDamage * power());
             }
         }
     }

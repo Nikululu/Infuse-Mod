@@ -97,7 +97,7 @@ public class Apophis extends InfuseEffect {
             if (target instanceof ServerPlayer other && plugin.regions().isEffectBlocked(other, this)) continue;
 
             target.setRemainingFireTicks(100);
-            target.hurtServer(level, level.damageSources().playerAttack(owner), 6);
+            target.hurtServer(level, level.damageSources().playerAttack(owner), 6 * power());
             target.setDeltaMovement(target.getDeltaMovement().add(0, 0.8, 0));
         }
 

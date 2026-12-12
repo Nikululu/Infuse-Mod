@@ -71,7 +71,7 @@ public class Regen extends InfuseEffect {
         if (!plugin.data().hasEffect(attacker.getUUID(), this)) return;
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
 
-        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, false, false));
+        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, scaledInt(1) - 1 + (augmented ? 1 : 0), false, false));
 
         // Spark: heal trusted players nearby
         if (!com.catadmirer.infuse.managers.CooldownManager.isEffectActive(attacker.getUUID(), "regen")) return;
@@ -82,7 +82,7 @@ public class Regen extends InfuseEffect {
             if (!plugin.trust().isMutuallyTrusted(attacker.getUUID(), other.getUUID())) continue;
             if (plugin.regions().isEffectBlocked(other, this)) continue;
 
-            other.heal((float) (ctx.damage() / 2));
+            other.heal((float) (ctx.damage() / 2 * power()));
         }
     }
 
@@ -91,7 +91,7 @@ public class Regen extends InfuseEffect {
         if (!plugin.data().hasEffect(player.getUUID(), this)) return;
         if (plugin.regions().isEffectBlocked(player, this)) return;
 
-        player.getFoodData().setSaturation(player.getFoodData().getSaturationLevel() + 6);
+        player.getFoodData().setSaturation(player.getFoodData().getSaturationLevel() + 6 * power());
     }
 
     @Override

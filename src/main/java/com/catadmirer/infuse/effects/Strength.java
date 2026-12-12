@@ -60,19 +60,19 @@ public class Strength extends InfuseEffect {
 
         // Missing-health damage bonus
         double maxHealth = attacker.getMaxHealth();
-        ctx.addDamage((maxHealth - attacker.getHealth()) * 0.3);
+        ctx.addDamage((maxHealth - attacker.getHealth()) * 0.3 * power());
 
         // Spark auto-crit
         if (!ctx.critical()
             && com.catadmirer.infuse.managers.CooldownManager.isEffectActive(attacker.getUUID(), "strength")
             && !plugin.regions().isEffectBlocked(target instanceof ServerPlayer p ? p : attacker, this)) {
-            ctx.multiplyDamage(1.5);
+            ctx.multiplyDamage(1 + 0.5 * power());
             attacker.crit(target);
         }
 
         // Non-player targets take double damage
         if (!(target instanceof Player)) {
-            ctx.multiplyDamage(2);
+            ctx.multiplyDamage(1 + power());
         }
     }
 

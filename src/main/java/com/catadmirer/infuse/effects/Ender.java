@@ -173,7 +173,7 @@ public class Ender extends InfuseEffect {
             if (ctx.cancelled()) continue;
 
             com.catadmirer.infuse.listeners.GameEvents.suppress(cursed, () ->
-                other.hurtServer((ServerLevel) other.level(), other.damageSources().magic(), (float) damage));
+                other.hurtServer((ServerLevel) other.level(), other.damageSources().magic(), (float) damage * power()));
         }
     }
 

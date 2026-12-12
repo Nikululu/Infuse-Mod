@@ -24,10 +24,13 @@ public class Thief extends InfuseEffect {
 
     @Override
     public void equip(ServerPlayer owner, String slot) {
+        // The thief is hidden from the tab list while the effect is equipped, like the original
+        com.catadmirer.infuse.util.Vanish.hideFromAll(owner, java.util.Set.of(owner.getUUID()));
     }
 
     @Override
     public void unequip(ServerPlayer owner, String slot) {
+        com.catadmirer.infuse.util.Vanish.showToAll(owner);
     }
 
     @Override

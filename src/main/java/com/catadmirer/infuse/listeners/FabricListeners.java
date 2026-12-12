@@ -120,6 +120,18 @@ public final class FabricListeners {
             } catch (RuntimeException e) {
                 Infuse.LOGGER.error("Could not deliver pending crafts for {}", player.getName().getString(), e);
             }
+
+            // Players carrying the thief effect stay hidden from everyone who joins later
+            InfuseEffect thief = InfuseEffect.getEffect(net.minecraft.resources.Identifier.parse("infuse:thief"));
+            if (thief != null) {
+                for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+                    if (other == player) continue;
+
+                    if (plugin.data().hasEffect(other.getUUID(), thief)) {
+                        com.catadmirer.infuse.util.Vanish.hide(player, other);
+                    }
+                }
+            }
         });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

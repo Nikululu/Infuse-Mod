@@ -81,7 +81,7 @@ public class Feather extends InfuseEffect {
             if (target instanceof ServerPlayer other && plugin.trust().isMutuallyTrusted(player.getUUID(), other.getUUID())) continue;
             if (target instanceof ServerPlayer other && plugin.regions().isEffectBlocked(other, this)) continue;
 
-            target.hurtServer(level, level.damageSources().playerAttack(player), (float) damage);
+            target.hurtServer(level, level.damageSources().playerAttack(player), (float) damage * power());
             target.setDeltaMovement(target.getDeltaMovement().add(0, 1, 0));
             target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 80, 0, false, false, false));
         }
@@ -111,7 +111,7 @@ public class Feather extends InfuseEffect {
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
         if (attacker.fallDistance < 7) return;
 
-        ctx.multiplyDamage(1.1);
+        ctx.multiplyDamage(1 + 0.1 * power());
         attacker.setDeltaMovement(0, 1.8, 0);
 
         if (attacker.level() instanceof ServerLevel level) {

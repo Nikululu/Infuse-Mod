@@ -324,6 +324,24 @@ public abstract class InfuseEffect {
         CooldownManager.setDuration(owner.getUUID(), plainKey + "_" + slot, plugin.config().duration(this));
     }
 
+    /**
+     * Effect strength multiplier. The first potion of each type is augmented and works at full
+     * power; every further potion of the same type is regular and only half as strong.
+     */
+    protected float power() {
+        return augmented ? 1.0F : 0.5F;
+    }
+
+    /** Scales a base value with {@link #power()} and keeps at least {@code minimum}. */
+    protected float scaled(float base, float minimum) {
+        return Math.max(minimum, base * power());
+    }
+
+    /** Scales an integer base value with {@link #power()}. */
+    protected int scaledInt(int base) {
+        return Math.max(1, Math.round(base * power()));
+    }
+
     /** Builds the consumable potion item for this effect. */
     public ItemStack createItem() {
         ItemStack item = new ItemStack(Items.POTION);

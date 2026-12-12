@@ -96,7 +96,7 @@ public class Speed extends InfuseEffect {
         Integer level = speedLevels.get(owner.getUUID());
         if (level == null) return;
 
-        int amplifier = Math.max(0, level) * Math.max(1, plugin.config().speedPlayerVelocityMultiplier());
+        int amplifier = Math.max(0, Math.round(level * plugin.config().speedPlayerVelocityMultiplier() * power()));
         owner.removeEffect(MobEffects.SPEED);
         owner.addEffect(new MobEffectInstance(MobEffects.SPEED, -1, amplifier, false, false, false));
     }

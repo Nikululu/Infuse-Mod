@@ -20,6 +20,9 @@
   },
   "license": "GPL-3.0-or-later",
   "environment": "*",
+  "mixins": [
+    "infuse.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "com.catadmirer.infuse.InfuseMod"
