@@ -20,14 +20,19 @@ public final class Permissions {
     }
 
     public static boolean check(ServerPlayer player, String node, boolean defaultValue) {
+        if (defaultValue) return true;
+
         if (PERMISSIONS_API) {
             try {
-                return LuckPermsBridge.check(player, node, defaultValue);
+                if (LuckPermsBridge.check(player, node, false)) {
+                    return true;
+                }
             } catch (RuntimeException | LinkageError e) {
                 com.catadmirer.infuse.Infuse.LOGGER.warn("Permission provider failed for {}: {}", node, e.getMessage());
             }
         }
 
+        // Operators keep full access even when a permission provider is installed
         return operatorFallback(player, defaultValue);
     }
 
