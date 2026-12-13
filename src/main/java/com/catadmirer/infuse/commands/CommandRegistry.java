@@ -380,6 +380,11 @@ public final class CommandRegistry {
             Message message = new Message(Message.MessageType.CONTROL_MODE_NOTIFY);
             message.applyPlaceholder("control_mode", plugin.data().getControlMode(player.getUUID()));
             player.sendSystemMessage(message.toComponent());
+            player.sendSystemMessage(Message.toComponent(
+                "<gray>Ability key: <white>Options -> Controls -> Key Binds -> \"Swap Item With Off Hand\" <gray>(default <white>F</white>)"));
+            player.sendSystemMessage(Message.toComponent(
+                "<gray>Deutsch: <white>Optionen -> Steuerung -> Tastenbelegung -> Spielmechanik -> "
+                + "\"Gegenstand mit Zweithand tauschen\" <gray>(Standard <white>F</white>)"));
             return 1;
         }
 

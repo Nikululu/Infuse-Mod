@@ -78,6 +78,23 @@ val generateRecipes = tasks.register("generateRecipes") {
             yaml.load(input) as Map<String, Any?>
         }
 
+        // Display names so recipe viewers such as JEI show the real effect name
+        val langFile = file("src/main/resources/lang/base/en_US.yml")
+        val names: Map<String, String> = if (langFile.exists()) {
+            @Suppress("UNCHECKED_CAST")
+            val lang: Map<String, Any?> = langFile.inputStream().use { input ->
+                yaml.load(input) as Map<String, Any?>
+            }
+
+            lang.mapNotNull { (key, value) ->
+                if (!key.endsWith("_name") || value == null) return@mapNotNull null
+                val plain = value.toString().replace(Regex("<[^>]*>"), "").trim()
+                key.removeSuffix("_name") to plain
+            }.toMap()
+        } else {
+            emptyMap()
+        }
+
         val outputDir = generatedRecipes.get().dir("data/infuse/recipe").asFile
         outputDir.deleteRecursively()
         outputDir.mkdirs()
@@ -104,6 +121,7 @@ val generateRecipes = tasks.register("generateRecipes") {
             }
 
             val pattern = shape.joinToString(",\n    ") { "\"$it\"" }
+            val displayName = names[key] ?: "Infuse Effect"
 
             val json = """
             {
@@ -119,7 +137,7 @@ val generateRecipes = tasks.register("generateRecipes") {
                 "id": "minecraft:potion",
                 "count": 1,
                 "components": {
-                  "minecraft:custom_name": {"text": "Infuse Effect"},
+                  "minecraft:custom_name": {"text": "$displayName"},
                   "minecraft:custom_data": {
                     "infuse_effect": "infuse:$key"
                   }

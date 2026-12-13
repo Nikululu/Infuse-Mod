@@ -7,6 +7,8 @@
     "AbstractArrowInvoker",
     "BowShootMixin",
     "CrossbowShootMixin",
+    "EmeraldEnchantMixin",
+    "EnchantmentMenuInvoker",
     "ExperienceMixin",
     "FireSmeltMixin",
     "ItemHeldMixin",
