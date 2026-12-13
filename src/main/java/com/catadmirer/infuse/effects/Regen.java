@@ -71,18 +71,22 @@ public class Regen extends InfuseEffect {
         if (!plugin.data().hasEffect(attacker.getUUID(), this)) return;
         if (plugin.regions().isEffectBlocked(attacker, this)) return;
 
-        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, scaledInt(1) - 1 + (augmented ? 1 : 0), false, false));
+        // Regeneration II on every hit, shorter-lived for the weaker regular potion
+        int duration = augmented ? 60 : 30;
+        attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 1, false, false));
 
         // Spark: heal trusted players nearby
         if (!com.catadmirer.infuse.managers.CooldownManager.isEffectActive(attacker.getUUID(), "regen")) return;
 
         double radius = plugin.config().regenSparkHealTrustedRadius();
+        float heal = (float) (ctx.damage() / 2);
+
         for (ServerPlayer other : attacker.level().getEntitiesOfClass(ServerPlayer.class, attacker.getBoundingBox().inflate(radius))) {
             if (other == attacker) continue;
             if (!plugin.trust().isMutuallyTrusted(attacker.getUUID(), other.getUUID())) continue;
             if (plugin.regions().isEffectBlocked(other, this)) continue;
 
-            other.heal((float) (ctx.damage() / 2 * power()));
+            other.heal(heal);
         }
     }
 

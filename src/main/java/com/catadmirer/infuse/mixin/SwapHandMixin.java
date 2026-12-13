@@ -23,8 +23,6 @@ public abstract class SwapHandMixin {
 
     @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)
     private void infuse$handlePlayerAction(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
-        if (packet.getAction() != ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND) return;
-
         Infuse plugin;
         try {
             plugin = Infuse.getInstance();
@@ -33,13 +31,31 @@ public abstract class SwapHandMixin {
         }
 
         if (plugin.server() == null || player == null) return;
-
-        // Only the "offhand" control mode uses the F key
         if (!"offhand".equals(plugin.data().getControlMode(player.getUUID()))) return;
 
-        FabricListeners.activateSlot(player, player.isShiftKeyDown() ? "2" : "1");
+        String trigger = plugin.config().triggerAction();
+        boolean swapEnabled = trigger.equals("both") || trigger.equals("swap_offhand");
+        boolean dropEnabled = trigger.equals("both") || trigger.equals("drop_item");
 
-        // Keeping the vanilla swap from happening
-        ci.cancel();
+        String slot = player.isShiftKeyDown() ? "2" : "1";
+
+        if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND && swapEnabled) {
+            FabricListeners.activateSlot(player, slot);
+
+            // Keeping the vanilla hand swap from happening
+            ci.cancel();
+            return;
+        }
+
+        if (packet.getAction() == ServerboundPlayerActionPacket.Action.DROP_ITEM && dropEnabled) {
+            // Without an equipped ability the key keeps its normal meaning
+            if (plugin.data().getEffect(player.getUUID(), "1") == null
+                && plugin.data().getEffect(player.getUUID(), "2") == null) {
+                return;
+            }
+
+            FabricListeners.activateSlot(player, slot);
+            ci.cancel();
+        }
     }
 }

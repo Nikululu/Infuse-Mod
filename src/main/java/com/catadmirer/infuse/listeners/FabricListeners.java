@@ -98,7 +98,23 @@ public final class FabricListeners {
 
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity instanceof ServerPlayer player)) return;
-            handleDeathDrops(Infuse.getInstance(), player, source);
+
+            Infuse plugin = Infuse.getInstance();
+            handleDeathDrops(plugin, player, source);
+
+            if (source.getEntity() instanceof ServerPlayer killer && killer != player) {
+                try {
+                    com.catadmirer.infuse.extraeffects.Thief.onKill(plugin, killer, player);
+                } catch (RuntimeException e) {
+                    Infuse.LOGGER.error("Thief disguise failed", e);
+                }
+            }
+
+            try {
+                com.catadmirer.infuse.extraeffects.Thief.onDeath(plugin, player);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Thief disguise cleanup failed", e);
+            }
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

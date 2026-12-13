@@ -31,6 +31,20 @@ public class InfuseMod implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             PassiveLoop.clear();
+            com.catadmirer.infuse.util.Ticker.clear();
+
+            try {
+                com.catadmirer.infuse.effects.Frost.restoreAll();
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Could not restore powder snow", e);
+            }
+
+            try {
+                com.catadmirer.infuse.effects.Invis.restoreAll();
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Could not restore hidden armour", e);
+            }
+
             plugin.onServerStopping();
         });
 
@@ -38,9 +52,15 @@ public class InfuseMod implements ModInitializer {
             tickCounter++;
 
             try {
-                com.catadmirer.infuse.effects.Heart.tickScheduled();
+                com.catadmirer.infuse.util.Ticker.tick();
             } catch (RuntimeException e) {
-                Infuse.LOGGER.error("Heart schedule failed", e);
+                Infuse.LOGGER.error("Scheduled task failed", e);
+            }
+
+            try {
+                PassiveLoop.tickMovement(plugin);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Movement hook failed", e);
             }
 
             if (tickCounter % 20 != 0) return;

@@ -203,6 +203,11 @@ public abstract class InfuseEffect {
     public void onDamaged(ServerPlayer victim, net.minecraft.world.damagesource.DamageSource source, com.catadmirer.infuse.events.DamageContext ctx) {
     }
 
+    /** The owner would gain {@code amount} experience; return the adjusted amount. */
+    public int onExperienceGain(ServerPlayer player, int amount) {
+        return amount;
+    }
+
     /** The owner consumed an item. */
     public void onConsume(ServerPlayer player, ItemStack stack) {
     }
@@ -231,16 +236,16 @@ public abstract class InfuseEffect {
     public void onDropItem(ServerPlayer player, ItemStack stack) {
     }
 
-    /** The owner shot a projectile. */
-    public void onBowShoot(ServerPlayer player, net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+    /** The owner shot a projectile. {@code velocity} is the initial speed of the arrow. */
+    public void onBowShoot(ServerPlayer player, net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow, float velocity) {
     }
 
     /** The owner's held item took durability damage. */
     public void onItemDamage(ServerPlayer player, ItemStack stack, com.catadmirer.infuse.events.DamageContext ctx) {
     }
 
-    /** The owner moved. Called at most once per tick. */
-    public void onPlayerMove(ServerPlayer player) {
+    /** The owner moved. Called at most once per tick, only when the position actually changed. */
+    public void onPlayerMove(ServerPlayer player, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
     }
 
     /** The owner broke a block. */

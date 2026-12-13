@@ -27,6 +27,19 @@ status, which matches the `default: op` semantics of the original `plugin.yml`.
 3. Edit `config/infuse/config.yml`, `recipes.yml` and `lang/*.yml` as needed.
 4. `/infuse reload` applies config and recipe changes without a restart.
 
+## Usage
+
+| Action | Result |
+|---|---|
+| Drink an effect potion | Equips it into slot 1 (sneak while drinking → slot 2) |
+| Press the ability key | Fires the ability of slot 1 (sneak → slot 2) |
+| `/lspark` `/rspark` | Same, usable from a macro or command block |
+
+The ability key is **F** by default. It is the vanilla *Swap Item With Offhand* key, so every player
+can pick another key in **Options → Controls → Key Binds** and the ability follows automatically.
+Servers that prefer the drop key can set `trigger.action: drop_item` in `config.yml` to use
+*Drop Selected Item* (default Q) instead.
+
 ## Commands
 
 | Command | Permission | Description |

@@ -77,9 +77,12 @@ public class Strength extends InfuseEffect {
     }
 
     @Override
-    public void onBowShoot(ServerPlayer player, AbstractArrow arrow) {
+    public void onBowShoot(ServerPlayer player, AbstractArrow arrow, float velocity) {
         if (!plugin.data().hasEffect(player.getUUID(), this)) return;
         if (plugin.regions().isEffectBlocked(player, this)) return;
+
+        // Strength users shoot piercing arrows
+        ((com.catadmirer.infuse.mixin.AbstractArrowInvoker) arrow).infuse$setPierceLevel((byte) 1);
     }
 
     /** Strength users disable shields with axes. */

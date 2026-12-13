@@ -118,13 +118,23 @@ public class Speed extends InfuseEffect {
     }
 
     @Override
-    public void onPlayerMove(ServerPlayer player) {
+    public void onPlayerMove(ServerPlayer player, Vec3 from, Vec3 to) {
         if (!plugin.data().hasEffect(player.getUUID(), this)) return;
         if (!CooldownManager.isEffectActive(player.getUUID(), "speed")) return;
         if (!(player.level() instanceof ServerLevel level)) return;
 
         DustParticleOptions dust = new DustParticleOptions(0xE6DCAA, 1.5F);
         level.sendParticles(dust, player.getX(), player.getY() + 0.2, player.getZ(), 5, 0.1, 0.05, 0.1, 0.05);
+    }
+
+    /** The speed spark has no meaningful duration bar, so the icon always shows a full ring. */
+    @Override
+    public char getIcon(ServerPlayer user, String slot) {
+        if (CooldownManager.isEffectActive(user.getUUID(), plainKey + "_" + slot)) {
+            return icon(true, 0);
+        }
+
+        return super.getIcon(user, slot);
     }
 
     public static void clear(UUID uuid) {

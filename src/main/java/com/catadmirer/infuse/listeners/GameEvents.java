@@ -37,14 +37,27 @@ public final class GameEvents {
         }
     }
 
-    public static void consume(Infuse plugin, net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack stack) {
-        for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
+    public static void consume(Infuse plugin, net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack stack) {        for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
             try {
                 effect.onConsume(player, stack);
             } catch (RuntimeException e) {
                 Infuse.LOGGER.error("Effect {} failed in onConsume", effect, e);
             }
         }
+    }
+
+    public static int experienceGain(Infuse plugin, net.minecraft.server.level.ServerPlayer player, int amount) {
+        int current = amount;
+
+        for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
+            try {
+                current = effect.onExperienceGain(player, current);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Effect {} failed in onExperienceGain", effect, e);
+            }
+        }
+
+        return current;
     }
 
     public static void rightClick(Infuse plugin, net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack stack) {
@@ -77,20 +90,22 @@ public final class GameEvents {
         }
     }
 
-    public static void bowShoot(Infuse plugin, net.minecraft.server.level.ServerPlayer player, net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow) {
+    public static void bowShoot(Infuse plugin, net.minecraft.server.level.ServerPlayer player,
+                                net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow, float velocity) {
         for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
             try {
-                effect.onBowShoot(player, arrow);
+                effect.onBowShoot(player, arrow, velocity);
             } catch (RuntimeException e) {
                 Infuse.LOGGER.error("Effect {} failed in onBowShoot", effect, e);
             }
         }
     }
 
-    public static void playerMove(Infuse plugin, net.minecraft.server.level.ServerPlayer player) {
+    public static void playerMove(Infuse plugin, net.minecraft.server.level.ServerPlayer player,
+                                  net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
         for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
             try {
-                effect.onPlayerMove(player);
+                effect.onPlayerMove(player, from, to);
             } catch (RuntimeException e) {
                 Infuse.LOGGER.error("Effect {} failed in onPlayerMove", effect, e);
             }

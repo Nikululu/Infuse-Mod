@@ -4,7 +4,14 @@
   "package": "com.catadmirer.infuse.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractArrowInvoker",
+    "BowShootMixin",
+    "CrossbowShootMixin",
+    "ExperienceMixin",
+    "FireSmeltMixin",
+    "ItemHeldMixin",
     "LivingEntityDamageMixin",
+    "RegenEatMixin",
     "SwapHandMixin"
   ],
   "injectors": {

@@ -16,8 +16,35 @@ import net.minecraft.server.level.ServerPlayer;
 public final class PassiveLoop {
     private static final Set<UUID> leftDisabled = new HashSet<>();
     private static final Set<UUID> rightDisabled = new HashSet<>();
+    private static final java.util.Map<UUID, net.minecraft.world.phys.Vec3> lastPositions = new java.util.HashMap<>();
 
     private PassiveLoop() {
+    }
+
+    /**
+     * Runs every server tick and forwards real position changes to the effects. The vanilla
+     * equivalent of the original plugin's {@code PlayerMoveEvent} is the per-tick movement, so the
+     * walking abilities (lava, snow, powder snow, feather landing) react without a client mod.
+     */
+    public static void tickMovement(Infuse plugin) {
+        for (ServerPlayer player : plugin.server().getPlayerList().getPlayers()) {
+            net.minecraft.world.phys.Vec3 current = player.position();
+            net.minecraft.world.phys.Vec3 previous = lastPositions.put(player.getUUID(), current);
+
+            if (previous == null) continue;
+            if (previous.distanceToSqr(current) < 1.0E-6) continue;
+
+            if (plugin.data().getEffect(player.getUUID(), "1") == null
+                && plugin.data().getEffect(player.getUUID(), "2") == null) {
+                continue;
+            }
+
+            try {
+                GameEvents.playerMove(plugin, player, previous, current);
+            } catch (RuntimeException e) {
+                Infuse.LOGGER.error("Movement hook failed for {}", player.getName().getString(), e);
+            }
+        }
     }
 
     public static void tick(Infuse plugin) {
@@ -98,8 +125,11 @@ public final class PassiveLoop {
         String leftText = left == null ? "<dark_gray>--" : "<white>" + left.getName();
         String rightText = right == null ? "<dark_gray>--" : "<white>" + right.getName();
 
+        String heart = com.catadmirer.infuse.effects.Heart.watchedHealthText(player.getUUID());
+        String suffix = heart == null ? "" : "<dark_gray> | " + heart;
+
         Component line = MiniMessage.deserialize("<dark_gray>[" + leftText + "<dark_gray>] <gray>| <dark_gray>["
-            + rightText + "<dark_gray>]");
+            + rightText + "<dark_gray>]" + suffix);
 
         player.sendSystemMessage(line, true);
     }
@@ -107,5 +137,6 @@ public final class PassiveLoop {
     public static void clear() {
         leftDisabled.clear();
         rightDisabled.clear();
+        lastPositions.clear();
     }
 }

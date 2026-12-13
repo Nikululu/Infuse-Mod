@@ -322,6 +322,15 @@ thief:
 # How long a crafted potion needs before it is handed to the player (0 = instant).
 crafting:
   delay_seconds: 300
+
+# Which key fires the equipped ability. Both options are normal Minecraft key binds, so every
+# player can change the physical key in Options -> Controls -> Key Binds and the ability follows it.
+trigger:
+  # swap_offhand = "Swap Item With Offhand" (default F, the key the original plugin used)
+  # drop_item    = "Drop Selected Item" (default Q)
+  # both         = either key
+  action: swap_offhand
+
 # Whether the action bar should use the custom "infuse:effects" font from the resource pack.
 # Leave this false unless the pack is installed on the server, otherwise the icons show as boxes.
 use_custom_font: false

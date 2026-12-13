@@ -92,8 +92,7 @@ public final class Infuse {
         dataManager.save();
         ritualManager.stopRitual();
 
-        // Make sure nobody stays hidden from the tab list after a restart
-        com.catadmirer.infuse.effects.Invis.clearHidden();
+        // Make sure nobody stays hidden after a restart
         for (var player : server.getPlayerList().getPlayers()) {
             com.catadmirer.infuse.util.Vanish.showToAll(player);
         }

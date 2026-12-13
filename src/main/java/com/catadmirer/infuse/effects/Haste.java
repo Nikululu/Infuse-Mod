@@ -30,6 +30,13 @@ public class Haste extends InfuseEffect {
 
     @Override
     public void unequip(ServerPlayer owner, String slot) {
+        // Take the borrowed enchantments off every item the owner carries
+        for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
+            stripTool(owner.getInventory().getItem(i));
+        }
+
+        owner.getInventory().setChanged();
+        owner.containerMenu.broadcastChanges();
     }
 
     @Override

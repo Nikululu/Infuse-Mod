@@ -71,6 +71,7 @@ public class MainConfig {
             "auto_install_pack_to_players",
             "use_custom_font",
             "crafting.delay_seconds",
+            "trigger.action",
             "regions.disabled_dimensions",
             "regions.blocked_zones",
             "emerald.passive.preserve_consumables_chance",
@@ -162,6 +163,17 @@ public class MainConfig {
     /** Seconds a crafted potion needs before it can be picked up. */
     public int craftDelaySeconds() {
         return config.getInt("crafting.delay_seconds", 300);
+    }
+
+    /**
+     * Vanilla keybind that fires abilities: {@code swap_offhand} (default F), {@code drop_item}
+     * (default Q) or {@code both}. Any value other than the two known ones falls back to the
+     * offhand swap so a typo cannot lock abilities out.
+     */
+    public String triggerAction() {
+        String value = config.getString("trigger.action", "swap_offhand").trim().toLowerCase();
+        if (value.equals("drop_item") || value.equals("both")) return value;
+        return "swap_offhand";
     }
 
     //

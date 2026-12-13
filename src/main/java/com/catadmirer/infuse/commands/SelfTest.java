@@ -45,6 +45,7 @@ public final class SelfTest {
 
             if (player != null) {
                 checkEquipCycle(results, player);
+                checkEverySpark(results, player);
             }
         } catch (Throwable t) {
             results.add(new Result("self test aborted", false, t.toString()));
@@ -366,8 +367,63 @@ public final class SelfTest {
         }
     }
 
-    /** Writes the report to the log and returns the number of failed checks. */
-    public static int report(List<Result> results) {
+    /**
+     * Equips every registered effect and activates its ability on a real player. This is the only
+     * way to prove that all fifteen effects actually run, including their timers and packets.
+     */
+    private static void checkEverySpark(List<Result> results, ServerPlayer player) {
+        Infuse plugin = Infuse.getInstance();
+
+        InfuseEffect previous1 = plugin.data().getEffect(player.getUUID(), "1");
+        InfuseEffect previous2 = plugin.data().getEffect(player.getUUID(), "2");
+        net.minecraft.world.phys.Vec3 startPosition = player.position();
+
+        List<InfuseEffect> tested = new ArrayList<>();
+
+        try {
+            for (InfuseEffect effect : InfuseEffect.getRegisteredEffects()) {
+                if (effect.isAugmented()) continue;
+                if (tested.stream().anyMatch(other -> other.getId() == effect.getId())) continue;
+
+                tested.add(effect);
+
+                try {
+                    plugin.data().setEffect(player.getUUID(), "1", effect);
+                    CooldownManager.removeAllCooldowns(player.getUUID());
+
+                    effect.activateSpark(player, "1");
+
+                    boolean started = CooldownManager.isOnCooldown(player.getUUID(), effect.getPlainKey());
+                    results.add(new Result("spark " + effect.getPlainKey(), started,
+                        started ? "" : "no cooldown started"));
+                } catch (Throwable t) {
+                    results.add(new Result("spark " + effect.getPlainKey(), false, t.toString()));
+                    Infuse.LOGGER.error("Spark test failed for {}", effect.getPlainKey(), t);
+                } finally {
+                    try {
+                        plugin.effects().removeEffects(player);
+                    } catch (Throwable t) {
+                        Infuse.LOGGER.error("Could not clean up after the spark test", t);
+                    }
+
+                    CooldownManager.removeAllCooldowns(player.getUUID());
+                    player.teleportTo((net.minecraft.server.level.ServerLevel) player.level(),
+                        startPosition.x, startPosition.y, startPosition.z, java.util.Set.of(),
+                        player.getYRot(), player.getXRot(), true);
+                }
+            }
+
+            results.add(new Result("every effect activates", tested.size() == 15,
+                tested.size() + " effects tested"));
+        } finally {
+            plugin.effects().removeEffects(player);
+
+            if (previous1 != null) plugin.effects().setEffect(player, previous1, "1");
+            if (previous2 != null) plugin.effects().setEffect(player, previous2, "2");
+        }
+    }
+
+    /** Writes the report to the log and returns the number of failed checks. */    public static int report(List<Result> results) {
         long passed = results.stream().filter(Result::passed).count();
         long failed = results.size() - passed;
 

@@ -35,13 +35,17 @@ public class Feather extends InfuseEffect {
 
         com.catadmirer.infuse.managers.ParticleManager.spawnEffectCloud(owner, 0xBEA3CA);
 
-        Vec3 velocity = owner.getDeltaMovement();
-        owner.setDeltaMovement(0, Math.max(1.0, velocity.y), 0);
-
+        owner.setDeltaMovement(0, 1, 0);
+        owner.syncVelocity = true;
         owner.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 20, 10, false, false));
 
-        // The slam window opens shortly after the launch
-        CooldownManager.setDuration(owner.getUUID(), "feathermace", 5);
+        // The slam window opens once the levitation has lifted the player
+        com.catadmirer.infuse.util.Ticker.after(10, () -> {
+            if (owner.isRemoved()) return false;
+
+            CooldownManager.setDuration(owner.getUUID(), "feathermace", 5);
+            return false;
+        });
     }
 
     @Override
@@ -65,7 +69,7 @@ public class Feather extends InfuseEffect {
     }
 
     @Override
-    public void onPlayerMove(ServerPlayer player) {
+    public void onPlayerMove(ServerPlayer player, Vec3 from, Vec3 to) {
         if (!player.onGround()) return;
         if (!CooldownManager.isEffectActive(player.getUUID(), "feathermace")) return;
         if (plugin.regions().isEffectBlocked(player, this)) return;
@@ -91,9 +95,15 @@ public class Feather extends InfuseEffect {
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
             net.minecraft.sounds.SoundEvents.MACE_SMASH_GROUND_HEAVY, net.minecraft.sounds.SoundSource.PLAYERS, 1.5F, 1F);
 
-        // Small forward dash after the slam
-        Vec3 dash = player.getLookAngle().normalize().scale(1.2);
-        player.setDeltaMovement(dash.x, 0.3, dash.z);
+        // Forward dash away from the impact
+        com.catadmirer.infuse.util.Ticker.after(1, () -> {
+            if (player.isRemoved()) return false;
+
+            Vec3 dash = player.getLookAngle().normalize().scale(5);
+            player.setDeltaMovement(dash);
+            player.syncVelocity = true;
+            return false;
+        });
     }
 
     @Override
