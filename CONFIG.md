@@ -13,6 +13,7 @@ All files live in `config/infuse/`. The keys are the same as in the Paper plugin
 | `use_custom_font` | `false` | Request the `infuse:effects` font (requires the resource pack) |
 | `player_head_drops` | `true` | Drop player heads on death |
 | `brewing_gui` | `true` | Right-clicking a brewing stand opens the crafting GUI |
+| `brewing_gui_shift_opens_vanilla` | `true` | Shift + right-click opens the normal vanilla brewing stand |
 | `drop_on_natural_death` | `true` | Drop effects when a player dies naturally |
 | `crafting.delay_seconds` | `300` | Brewing time before a crafted potion is handed out (`0` = instant) |
 | `trigger.action` | `swap_offhand` | Which vanilla keybind fires abilities: `swap_offhand` (default F), `drop_item` (default Q) or `both`. Each player can rebind the physical key in **Options → Controls → Key Binds** |

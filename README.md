@@ -33,6 +33,8 @@ status, which matches the `default: op` semantics of the original `plugin.yml`.
 |---|---|
 | Drink an effect potion | Equips it into slot 1 (sneak while drinking → slot 2) |
 | Press the ability key | Fires the ability of slot 1 (sneak → slot 2) |
+| Right-click a brewing stand | Opens the Infuse crafting menu |
+| Shift + right-click a brewing stand | Opens the normal vanilla brewing stand |
 | `/lspark` `/rspark` | Same, usable from a macro or command block |
 
 The ability key is **F** by default. It is the vanilla *Swap Item With Offhand* key, so every player

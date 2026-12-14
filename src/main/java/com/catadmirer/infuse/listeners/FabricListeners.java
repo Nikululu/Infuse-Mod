@@ -31,6 +31,14 @@ public final class FabricListeners {
             var state = world.getBlockState(hitResult.getBlockPos());
 
             if (state.is(Blocks.BREWING_STAND)) {
+                if (player.isShiftKeyDown() && plugin.config().shiftOpensVanillaBrewingStand()) {
+                    var provider = state.getMenuProvider(world, hitResult.getBlockPos());
+                    if (provider != null) {
+                        serverPlayer.openMenu(provider);
+                        return InteractionResult.SUCCESS;
+                    }
+                }
+
                 if (plugin.config().brewingGui()) {
                     try {
                         com.catadmirer.infuse.inventories.CraftingGui.open(serverPlayer, hitResult.getBlockPos());

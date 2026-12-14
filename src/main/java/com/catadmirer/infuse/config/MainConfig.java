@@ -70,6 +70,7 @@ public class MainConfig {
         for (String key : List.of(
             "auto_install_pack_to_players",
             "use_custom_font",
+            "brewing_gui_shift_opens_vanilla",
             "crafting.delay_seconds",
             "trigger.action",
             "regions.disabled_dimensions",
@@ -154,6 +155,11 @@ public class MainConfig {
 
     public boolean brewingGui() {
         return config.getBoolean("brewing_gui", true);
+    }
+
+    /** Shift + right click on a brewing stand opens the normal vanilla brewing stand. */
+    public boolean shiftOpensVanillaBrewingStand() {
+        return config.getBoolean("brewing_gui_shift_opens_vanilla", true);
     }
 
     public boolean dropOnNaturalDeath() {

@@ -28,6 +28,10 @@ player_head_drops: true
 
 brewing_gui: true
 
+# If true, shift + right click on a brewing stand opens the normal vanilla brewing stand
+# (for normal potions), while a plain right click opens the Infuse crafting menu.
+brewing_gui_shift_opens_vanilla: true
+
 # If true, players will drop effects when they die from any cause.  If false, they need to be killed by another player.
 drop_on_natural_death: true
 

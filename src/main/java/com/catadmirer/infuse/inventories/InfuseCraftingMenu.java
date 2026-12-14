@@ -252,7 +252,8 @@ public class InfuseCraftingMenu extends AbstractContainerMenu {
             ItemStack hint = new ItemStack(Items.BOOK);
             hint.set(DataComponents.CUSTOM_NAME, MiniMessage.deserialize("<gray>Place the ingredients"));
             hint.set(DataComponents.LORE, new ItemLore(java.util.List.of(
-                MiniMessage.deserialize("<dark_gray>Use /recipes to see them."))));
+                MiniMessage.deserialize("<dark_gray>Use /recipes to see them."),
+                MiniMessage.deserialize("<dark_gray>Shift + right click opens the normal brewing stand."))));
 
             decorating = true;
             try {
